@@ -379,6 +379,26 @@ class ReceiptDeduplicationTests(unittest.TestCase):
         self.assertEqual(price_params["recurring"], {"interval": "month"})
         self.assertEqual(price_params["product"], "prod_test")
 
+    def test_checkout_creates_default_price_when_price_id_is_missing(self):
+        client = Mock()
+        client.v1.prices.list.return_value = SimpleNamespace(data=[])
+        client.v1.prices.create.return_value = SimpleNamespace(id="price_test")
+
+        settings = {
+            "STRIPE_SECRET_KEY": "sk_test_example",
+            "STRIPE_PRICE_ID": "",
+        }
+        with patch.dict(os.environ, settings), patch(
+            "main.stripe.StripeClient",
+            return_value=client,
+        ):
+            price_id = main._stripe_price_id(client)
+
+        self.assertEqual(price_id, "price_test")
+        price_params = client.v1.prices.create.call_args.args[0]
+        self.assertEqual(price_params["unit_amount"], 500)
+        self.assertEqual(price_params["recurring"], {"interval": "month"})
+
     def test_checkout_creates_customer_and_subscription_session(self):
         user = self.create_user("checkout@example.com", is_pro=False)
         client = Mock()
@@ -412,7 +432,6 @@ class ReceiptDeduplicationTests(unittest.TestCase):
         )
 
     def test_checkout_requires_stripe_configuration(self):
-        user = self.create_user("unconfigured@example.com", is_pro=False)
         settings = {
             "STRIPE_SECRET_KEY": "",
             "STRIPE_PRICE_ID": "",
@@ -421,7 +440,7 @@ class ReceiptDeduplicationTests(unittest.TestCase):
 
         with patch.dict(os.environ, settings):
             with self.assertRaises(main.HTTPException) as error:
-                main.create_checkout(current_user=user, db=self.session)
+                main._stripe_price_id()
 
         self.assertEqual(error.exception.status_code, 503)
         self.assertIn("STRIPE_PRICE_ID", error.exception.detail)

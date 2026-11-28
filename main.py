@@ -531,9 +531,12 @@ def _stripe_client() -> stripe.StripeClient:
     return stripe.StripeClient(secret_key)
 
 
-def _stripe_price_id() -> str:
+def _stripe_price_id(client: stripe.StripeClient | None = None) -> str:
     price_id = os.getenv("STRIPE_PRICE_ID", "").strip()
-    if not price_id.startswith("price_"):
+    if price_id.startswith("price_"):
+        return price_id
+
+    if client is None:
         raise HTTPException(
             status_code=503,
             detail=(
@@ -541,6 +544,37 @@ def _stripe_price_id() -> str:
                 "from Stripe (it starts with price_)."
             ),
         )
+
+    lookup_key = "receiptflow_pro_monthly_usd_5"
+    try:
+        existing = client.v1.prices.list(
+            {"lookup_keys": [lookup_key], "active": True, "limit": 1}
+        )
+        if existing.data:
+            price_id = existing.data[0].id
+        else:
+            created = client.v1.prices.create(
+                {
+                    "currency": "usd",
+                    "unit_amount": 500,
+                    "recurring": {"interval": "month"},
+                    "lookup_key": lookup_key,
+                    "product_data": {"name": "ReceiptFlow Pro"},
+                    "metadata": {"created_for": "receiptflow"},
+                }
+            )
+            price_id = created.id
+    except stripe.StripeError as exc:
+        logger.exception("Stripe default price lookup or creation failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Stripe could not resolve the $5 monthly Price",
+        ) from exc
+
+    if not price_id.startswith("price_"):
+        raise HTTPException(status_code=502, detail="Stripe returned an invalid Price ID")
+
+    os.environ["STRIPE_PRICE_ID"] = price_id
     return price_id
 
 
@@ -597,6 +631,7 @@ def create_stripe_price(
         logger.exception("Stripe price creation failed")
         raise HTTPException(status_code=502, detail="Stripe could not create the price") from exc
 
+    os.environ["STRIPE_PRICE_ID"] = created_price.id
     return {
         "id": created_price.id,
         "currency": created_price.currency,
@@ -615,8 +650,8 @@ def create_checkout(
     if current_user.is_pro:
         raise HTTPException(status_code=409, detail="Subscription is already active")
 
-    price_id = _stripe_price_id()
     client = _stripe_client()
+    price_id = _stripe_price_id(client)
     base_url = _app_base_url()
 
     try:
