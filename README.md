@@ -74,3 +74,19 @@ treatment with a qualified tax professional.
 Test with Stripe test-mode keys and a test Price before switching to live mode.
 Never commit Stripe secrets or put them in browser code. Pro access is changed
 only by verified Stripe subscription webhooks.
+
+Authenticated users can create a recurring price from
+`POST /api/v1/prices` with a JSON body such as:
+
+```json
+{
+  "amount": 5,
+  "currency": "usd",
+  "interval": "month",
+  "product_id": null
+}
+```
+
+Set `STRIPE_PRODUCT_ID` to reuse an existing Stripe Product. If it is omitted,
+the endpoint creates the price as a ReceiptFlow Pro product price. The
+`amount` field is in dollars and other major currency units.

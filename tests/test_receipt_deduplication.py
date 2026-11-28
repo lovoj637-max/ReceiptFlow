@@ -24,7 +24,7 @@ import database
 import main
 from database import Base
 from model import Document, User
-from schames import DocumentUpdate
+from schames import DocumentUpdate, StripePriceCreate
 
 
 class ReceiptDeduplicationTests(unittest.TestCase):
@@ -349,6 +349,35 @@ class ReceiptDeduplicationTests(unittest.TestCase):
         self.assertEqual(rows[1][2], "'=SUM(A1:A2)")
         self.assertEqual(rows[2][6], "undated.png")
         self.assertIn("assign a tax year", rows[2][7])
+
+    def test_create_stripe_price_uses_monthly_usd_amount(self):
+        client = Mock()
+        client.v1.prices.create.return_value = SimpleNamespace(
+            id="price_test",
+            currency="usd",
+            unit_amount=500,
+            recurring=SimpleNamespace(interval="month"),
+        )
+        settings = {
+            "STRIPE_SECRET_KEY": "sk_test_example",
+            "STRIPE_PRODUCT_ID": "prod_test",
+        }
+
+        with patch.dict(os.environ, settings), patch(
+            "main.stripe.StripeClient",
+            return_value=client,
+        ):
+            result = main.create_stripe_price(
+                StripePriceCreate(amount=5, currency="usd", interval="month"),
+                current_user=None,
+            )
+
+        self.assertEqual(result["id"], "price_test")
+        price_params = client.v1.prices.create.call_args.args[0]
+        self.assertEqual(price_params["currency"], "usd")
+        self.assertEqual(price_params["unit_amount"], 500)
+        self.assertEqual(price_params["recurring"], {"interval": "month"})
+        self.assertEqual(price_params["product"], "prod_test")
 
     def test_checkout_creates_customer_and_subscription_session(self):
         user = self.create_user("checkout@example.com", is_pro=False)

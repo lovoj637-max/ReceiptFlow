@@ -44,6 +44,13 @@ class PaymentMethodCreate(BaseModel):
   is_default: bool = False
 
 
+class StripePriceCreate(BaseModel):
+  amount: float = Field(default=5.0, gt=0, description="Amount in major currency units")
+  currency: str = Field(default="usd", min_length=3, max_length=3)
+  interval: str = Field(default="month", pattern="^(day|week|month|year)$")
+  product_id: Optional[str] = None
+
+
 class PaymentMethodResponse(BaseModel):
   id: int
   brand: str

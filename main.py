@@ -28,6 +28,7 @@ from schames import (
     EXPENSE_CATEGORIES,
     PaymentMethodCreate,
     PaymentMethodResponse,
+    StripePriceCreate,
     UserCreate,
     UserResponse,
 )
@@ -559,6 +560,51 @@ def _app_base_url() -> str:
             detail="APP_BASE_URL must be a public HTTPS URL",
         )
     return base_url
+
+
+@app.post("/api/v1/prices")
+def create_stripe_price(
+    price: StripePriceCreate,
+    current_user: User = Depends(get_current_user),
+):
+    client = _stripe_client()
+    currency = price.currency.lower()
+    unit_amount = int(round(price.amount * 100))
+    if unit_amount <= 0:
+        raise HTTPException(status_code=400, detail="Price amount must be positive")
+
+    product_id = (price.product_id or os.getenv("STRIPE_PRODUCT_ID", "")).strip()
+    if product_id and not product_id.startswith("prod_"):
+        raise HTTPException(
+            status_code=400,
+            detail="product_id must be a Stripe product ID starting with prod_",
+        )
+
+    params = {
+        "currency": currency,
+        "unit_amount": unit_amount,
+        "recurring": {"interval": price.interval},
+        "metadata": {"created_for": "receiptflow"},
+    }
+    if product_id:
+        params["product"] = product_id
+    else:
+        params["product_data"] = {"name": "ReceiptFlow Pro"}
+
+    try:
+        created_price = client.v1.prices.create(params)
+    except stripe.StripeError as exc:
+        logger.exception("Stripe price creation failed")
+        raise HTTPException(status_code=502, detail="Stripe could not create the price") from exc
+
+    return {
+        "id": created_price.id,
+        "currency": created_price.currency,
+        "unit_amount": created_price.unit_amount,
+        "recurring": {
+            "interval": created_price.recurring.interval,
+        },
+    }
 
 
 @app.post("/api/v1/checkout")

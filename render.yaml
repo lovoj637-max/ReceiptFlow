@@ -21,6 +21,16 @@ services:
         generateValue: true
       - key: UPLOAD_DIR
         value: /var/data/uploads
+      - key: APP_BASE_URL
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PRICE_ID
+        sync: false
+      - key: STRIPE_PRODUCT_ID
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
 
 databases:
   - name: receiptflow-db
