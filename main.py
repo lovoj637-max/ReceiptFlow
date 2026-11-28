@@ -569,7 +569,7 @@ def create_checkout(
     if current_user.is_pro:
         raise HTTPException(status_code=409, detail="Subscription is already active")
 
-    price_id = _stripe_price_id(5)
+    price_id = _stripe_price_id(price_1UgFqGKG9Za8uyhaaZipwjZW )
     client = _stripe_client()
     base_url = _app_base_url()
 
