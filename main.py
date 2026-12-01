@@ -556,7 +556,7 @@ def _stripe_price_id(client: stripe.StripeClient | None = None) -> str:
             created = client.v1.prices.create(
                 {
                     "currency": "usd",
-                    "unit_amount": 500,
+                    "unit_amount": 5.00,
                     "recurring": {"interval": "month"},
                     "lookup_key": lookup_key,
                     "product_data": {"name": "ReceiptFlow Pro"},
