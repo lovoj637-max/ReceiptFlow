@@ -549,6 +549,23 @@
         document.getElementById("upgradeBtn").hidden = plan === "Pro";
       }
 
+      async function readApiResponse(response, fallbackMessage) {
+        const body = await response.text();
+        let data;
+        try {
+          data = body ? JSON.parse(body) : {};
+        } catch {
+          throw new Error(
+            `${fallbackMessage} (HTTP ${response.status}; server returned a non-JSON response).`
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(data.detail || `${fallbackMessage} (HTTP ${response.status}).`);
+        }
+        return data;
+      }
+
       function showReceiptText(receipt) {
         const detailBox = document.getElementById("receiptDetail");
         if (!receipt) {
@@ -806,10 +823,7 @@
             body: JSON.stringify({ plan: "pro" })
           });
 
-          const data = await response.json();
-          if (!response.ok) {
-            throw new Error(data.detail || "Checkout unavailable");
-          }
+          const data = await readApiResponse(response, "Checkout unavailable");
 
           const checkoutUrl = data.checkout_url || data.url || data.redirect_url;
 
@@ -835,10 +849,7 @@
             method: "POST",
             headers: { Authorization: `Bearer ${token}` }
           });
-          const data = await response.json();
-          if (!response.ok) {
-            throw new Error(data.detail || "Unable to open billing management");
-          }
+          const data = await readApiResponse(response, "Unable to open billing management");
           if (!data.url) {
             throw new Error("Stripe did not return a billing portal URL");
           }
