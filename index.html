@@ -549,6 +549,24 @@
         document.getElementById("upgradeBtn").hidden = plan === "Pro";
       }
 
+      async function readApiResponse(response, fallbackMessage) {
+        const body = await response.text();
+        let data;
+        try {
+          data = body ? JSON.parse(body) : {};
+        } catch {
+          throw new Error(
+            `${fallbackMessage} (HTTP ${response.status}; server returned a non-JSON response).`
+          );
+        }
+
+        if (!response.ok) {
+          const detail = typeof data.detail === "string" ? data.detail : null;
+          throw new Error(detail || `${fallbackMessage} (HTTP ${response.status}).`);
+        }
+        return data;
+      }
+
       function showReceiptText(receipt) {
         const detailBox = document.getElementById("receiptDetail");
         if (!receipt) {
@@ -690,11 +708,7 @@
           body: formData
         });
 
-        if (!response.ok) {
-          throw new Error("Upload failed");
-        }
-
-        return await response.json();
+        return await readApiResponse(response, "Upload failed");
       }
 
       async function fetchReceipts() {
