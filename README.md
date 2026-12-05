@@ -53,8 +53,8 @@ treatment with a qualified tax professional.
 3. Railway will provide `DATABASE_URL` automatically from the linked PostgreSQL
    database. Do not paste `${{receiptflow-db.DATABASE_URL}}` as a literal value.
 4. Optionally set `UPLOAD_DIR` to a persistent Railway volume mount path.
-5. Set `RAILPACK_DEPLOY_APT_PACKAGES` to `tesseract-ocr` on the API service so
-   the runtime image includes the Tesseract executable required for OCR.
+5. Railway uses the repository's `Dockerfile`, which installs the Tesseract
+   executable required for OCR.
 
 `railway.toml` configures the build, start command, and `/health` check.
 
