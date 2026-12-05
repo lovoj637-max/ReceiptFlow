@@ -67,6 +67,31 @@ class ReceiptDeduplicationTests(unittest.TestCase):
         self.session.commit()
         return user
 
+    def test_login_access_token_expires_after_seven_days(self):
+        password = "test-password"
+        user = User(
+            email="token-expiration@example.com",
+            hashed_password=main.get_password_hash(password),
+        )
+        self.session.add(user)
+        self.session.commit()
+
+        response = main.login_for_access_token(
+            form_data=SimpleNamespace(username=user.email, password=password),
+            db=self.session,
+        )
+        payload = main.jwt.decode(
+            response["access_token"],
+            main.SECRET_KEY,
+            algorithms=[main.ALGORITHM],
+        )
+
+        self.assertAlmostEqual(
+            payload["exp"] - time.time(),
+            7 * 24 * 60 * 60,
+            delta=2,
+        )
+
     def stripe_request(self, event, secret, valid_signature=True):
         payload = json.dumps(event, separators=(",", ":")).encode()
         timestamp = int(time.time())

@@ -29,6 +29,7 @@ uvicorn main:app --reload
 
 The app uses `tracker.db` locally unless `DATABASE_URL` is set. Set
 `TESSERACT_CMD` if the Tesseract executable is not on `PATH`.
+Sign-in tokens are stored in the browser and expire after seven days.
 
 Receipt uploads are deduplicated per account by exact image content. Uploading
 the same image again returns the existing receipt; a cropped or re-encoded
