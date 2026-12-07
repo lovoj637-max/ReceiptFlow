@@ -9,7 +9,8 @@ text, totals, and dates with Tesseract OCR.
 2. In Render, create a Blueprint from the repository and apply `render.yaml`.
 3. Wait for the API service and PostgreSQL database to finish deploying.
 
-The Blueprint configures the API service, health check, generated `SECRET_KEY`,
+The Blueprint builds the API with the repository's `Dockerfile`, which installs
+Tesseract for OCR. It also configures the health check, generated `SECRET_KEY`,
 PostgreSQL connection, and a persistent disk mounted at `/var/data` for uploaded
 receipts. The service plan must support persistent disks.
 
