@@ -3,36 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Receipt OCR</title>
+    <meta
+      name="description"
+      content="Organize receipt details and catch missing information before tax-time export."
+    />
+    <title>ReceiptFlow | Tax-ready receipts</title>
     <style>
       :root {
-        --bg: #04060e;
-        --panel: #f7f3f3;
-        --panel-soft: #1a6aea;
-        --primary: #4f46e5;
-        --primary-2: #7c3aed;
-        --accent: #10b981;
-        --warning: #d18a10;
-        --text: #1aca2f;
-        --muted: #427aeb;
-        --border: #fcfdfd;
-        --shadow: 0 19px 40px rgba(79, 70, 229, 0.12);
+        --bg: #f3f7f5;
+        --panel: #ffffff;
+        --panel-soft: #e8f4ef;
+        --primary: #147d69;
+        --primary-2: #0e6255;
+        --accent: #e9a43b;
+        --warning: #a75b13;
+        --text: #20332f;
+        --muted: #61736e;
+        --border: #dce7e2;
+        --shadow: 0 14px 34px rgba(26, 61, 50, 0.08);
       }
 
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
 
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background: linear-gradient(135deg, #edf4ff 0%, #f6f1ff 100%);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background:
+          radial-gradient(circle at 8% 0%, rgba(20, 125, 105, 0.08), transparent 28rem),
+          var(--bg);
         color: var(--text);
       }
 
       .container {
-        max-width: 1200px;
+        max-width: 1240px;
         margin: 0 auto;
-        padding: 24px 20px 60px;
+        padding: 28px 24px 60px;
       }
 
       .navbar {
@@ -40,53 +48,56 @@
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        background: rgba(255, 255, 255, 0.75);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(223, 232, 245, 0.9);
-        border-radius: 18px;
-        padding: 16px 20px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 14px 18px;
         box-shadow: var(--shadow);
-        margin-bottom: 22px;
+        margin-bottom: 20px;
       }
 
       .brand {
         display: flex;
         align-items: center;
         gap: 12px;
+        color: var(--text);
       }
 
       .brand-mark {
         width: 42px;
         height: 42px;
-        border-radius: 12px;
+        border-radius: 13px;
         display: grid;
         place-items: center;
-        background: linear-gradient(135deg, var(--primary), var(--primary-2));
+        background: linear-gradient(145deg, var(--primary), var(--primary-2));
         color: white;
         font-size: 22px;
-        box-shadow: 0 10px 20px rgba(79, 70, 229, 0.2);
+        font-weight: 800;
+        box-shadow: 0 8px 18px rgba(20, 125, 105, 0.2);
       }
 
       .brand-text {
-        font-size: 1.15rem;
+        font-size: 1.08rem;
         font-weight: 700;
+        letter-spacing: -0.02em;
       }
 
       .nav-actions {
         display: flex;
         align-items: center;
         gap: 12px;
+        flex-wrap: wrap;
       }
 
       .badge {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: #eff6ff;
-        color: #1d4ed8;
-        border: 1px solid #dbeafe;
+        background: var(--panel-soft);
+        color: var(--primary-2);
+        border: 1px solid #cfe5db;
         border-radius: 999px;
-        padding: 8px 12px;
+        padding: 7px 11px;
         font-size: 0.82rem;
         font-weight: 700;
       }
@@ -96,32 +107,32 @@
       .secondary-btn,
       .list-btn {
         border: none;
-        border-radius: 12px;
+        border-radius: 11px;
         font-weight: 700;
         cursor: pointer;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
       }
 
       .upgrade-btn,
       .primary-btn {
         background: linear-gradient(135deg, var(--primary), var(--primary-2));
         color: white;
-        box-shadow: 0 10px 18px rgba(79, 70, 229, 0.22);
+        box-shadow: 0 7px 15px rgba(20, 125, 105, 0.18);
       }
 
       .upgrade-btn {
-        padding: 11px 16px;
+        padding: 10px 14px;
       }
 
       .primary-btn,
       .secondary-btn {
-        padding: 12px 16px;
+        padding: 11px 15px;
       }
 
       .secondary-btn {
-        background: #edf5ff;
-        color: #1d4ed8;
-        border: 1px solid #dbeafe;
+        background: #f1f7f4;
+        color: var(--primary-2);
+        border: 1px solid #cfe2d9;
       }
 
       .upgrade-btn:hover,
@@ -131,28 +142,36 @@
         transform: translateY(-1px);
       }
 
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid rgba(20, 125, 105, 0.28);
+        outline-offset: 2px;
+      }
+
       .dashboard {
         display: grid;
-        grid-template-columns: 340px 1fr;
-        gap: 22px;
+        grid-template-columns: minmax(270px, 320px) minmax(0, 1fr);
+        gap: 20px;
       }
 
       .column {
         display: flex;
         flex-direction: column;
-        gap: 22px;
+        gap: 20px;
       }
 
       .card {
         background: var(--panel);
         border: 1px solid var(--border);
-        border-radius: 22px;
+        border-radius: 18px;
         box-shadow: var(--shadow);
         padding: 22px;
       }
 
       .profile-card {
-        background: linear-gradient(135deg, rgba(79,70,229,0.08), rgba(124,58,237,0.06));
+        background: linear-gradient(145deg, #eaf5f0, #f8fbf9);
       }
 
       .profile-header {
@@ -167,6 +186,7 @@
         font-size: 0.8rem;
         text-transform: uppercase;
         letter-spacing: 0.06em;
+        font-weight: 700;
       }
 
       .profile-name {
@@ -195,9 +215,9 @@
       }
 
       .metric {
-        background: rgba(255,255,255,0.64);
-        border: 1px solid rgba(223,232,245,0.8);
-        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(209, 226, 218, 0.9);
+        border-radius: 12px;
         padding: 12px 14px;
       }
 
@@ -220,17 +240,109 @@
         margin-bottom: 18px;
       }
 
+      h2 {
+        margin: 0;
+        font-size: 1.08rem;
+        letter-spacing: -0.02em;
+      }
+
+      .welcome-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        margin-bottom: 20px;
+        padding: 28px 30px;
+        color: white;
+        background: linear-gradient(120deg, #164f47, #147d69 62%, #278d72);
+        border-radius: 20px;
+        box-shadow: 0 16px 32px rgba(19, 84, 70, 0.18);
+      }
+
+      .hero-copy {
+        max-width: 650px;
+      }
+
+      .hero-kicker {
+        color: #c8e8d9;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .welcome-banner h1 {
+        margin: 9px 0 8px;
+        font-size: clamp(1.7rem, 3vw, 2.45rem);
+        line-height: 1.12;
+        letter-spacing: -0.045em;
+      }
+
+      .welcome-banner p {
+        max-width: 580px;
+        margin: 0;
+        color: #e0f0e9;
+        line-height: 1.55;
+      }
+
+      .hero-promise {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 245px;
+        max-width: 300px;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 14px;
+      }
+
+      .hero-check {
+        display: grid;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        color: #155e4c;
+        background: #d5f1e2;
+        border-radius: 50%;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.03em;
+      }
+
+      .hero-promise strong,
+      .hero-promise div span {
+        display: block;
+      }
+
+      .hero-promise strong {
+        margin-bottom: 3px;
+        font-size: 0.86rem;
+      }
+
+      .hero-promise div span {
+        color: #e0f0e9;
+        font-size: 0.76rem;
+        line-height: 1.4;
+      }
+
       .stats-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 16px;
+        gap: 12px;
       }
 
       .stat-card {
-        background: linear-gradient(180deg, #f9faff, #eef5ff);
-        border: 1px solid #e3ebff;
-        border-radius: 18px;
-        padding: 18px 16px;
+        background: #f8fbf9;
+        border: 1px solid #e1ebe6;
+        border-radius: 15px;
+        padding: 17px 15px;
+      }
+
+      .stat-card-review {
+        background: #fff9ef;
+        border-color: #f2e3c9;
       }
 
       .stat-card .label {
@@ -238,18 +350,21 @@
         font-size: 0.78rem;
         text-transform: uppercase;
         letter-spacing: 0.06em;
+        font-weight: 700;
       }
 
       .stat-card .value {
-        margin-top: 10px;
+        margin-top: 8px;
         font-size: clamp(1.4rem, 2vw, 2rem);
         font-weight: 800;
+        letter-spacing: -0.04em;
       }
 
       .mini {
         color: var(--muted);
-        font-size: 0.75rem;
+        font-size: 0.78rem;
         margin-top: 4px;
+        line-height: 1.4;
       }
 
       .form-grid {
@@ -269,11 +384,27 @@
       input[type="password"],
       input[type="file"] {
         width: 100%;
-        border: 1px solid var(--border);
-        background: #f8fafc;
-        border-radius: 12px;
-        padding: 12px 14px;
+        border: 1px solid #d3e0da;
+        background: #fbfdfc;
+        border-radius: 10px;
+        padding: 11px 12px;
         font-size: 0.95rem;
+        color: var(--text);
+      }
+
+      input[type="email"]:focus,
+      input[type="password"]:focus,
+      input[type="file"]:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(20, 125, 105, 0.12);
+      }
+
+      .input-hint {
+        margin: 7px 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.4;
       }
 
       .status {
@@ -281,6 +412,7 @@
         font-size: 0.9rem;
         font-weight: 600;
         color: var(--muted);
+        overflow-wrap: anywhere;
       }
 
       .receipt-list {
@@ -293,18 +425,45 @@
       }
 
       .list-btn {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
         width: 100%;
         text-align: left;
-        background: #edf3ff;
-        color: #1f2937;
-        border: 1px solid #dfe8f5;
-        padding: 10px 12px;
+        background: #fbfdfc;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 11px 12px;
+      }
+
+      .receipt-chip {
+        flex: 0 0 auto;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 800;
+      }
+
+      .receipt-chip-review {
+        color: #8d4a0b;
+        background: #fff0d6;
+      }
+
+      .receipt-chip-complete {
+        color: #17664e;
+        background: #e4f4eb;
+      }
+
+      .review-hint {
+        min-height: 34px;
       }
 
       .receipt-preview {
-        background: #f8fbff;
+        background: #fbfdfc;
         border: 1px solid var(--border);
-        border-radius: 16px;
+        border-radius: 14px;
         padding: 18px;
         color: var(--text);
         line-height: 1.6;
@@ -332,11 +491,12 @@
       .tax-field textarea,
       .tax-export input {
         width: 100%;
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
+        border: 1px solid #d3e0da;
+        border-radius: 9px;
         padding: 10px;
         font: inherit;
-        color: #1f2937;
+        color: var(--text);
+        background: #fff;
       }
 
       .tax-field textarea {
@@ -345,13 +505,60 @@
       }
 
       .tax-note {
-        color: #475569;
+        color: var(--muted);
         font-size: 0.9rem;
+        line-height: 1.5;
       }
 
       @media (max-width: 900px) {
         .dashboard {
           grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 620px) {
+        .container {
+          padding: 16px 12px 36px;
+        }
+
+        .navbar {
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 14px;
+        }
+
+        .nav-actions {
+          width: 100%;
+        }
+
+        .nav-actions button {
+          flex: 1;
+        }
+
+        .welcome-banner {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 18px;
+          padding: 22px;
+        }
+
+        .hero-promise {
+          width: 100%;
+          max-width: none;
+        }
+
+        .stats-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .section-heading {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .tax-export {
+          align-items: stretch;
         }
       }
     </style>
@@ -370,6 +577,23 @@
           <button id="upgradeBtn" class="upgrade-btn">Upgrade to Pro ($5/month)</button>
         </div>
       </nav>
+
+      <section class="welcome-banner" aria-labelledby="welcomeTitle">
+        <div class="hero-copy">
+          <div class="hero-kicker">For freelancers and small teams</div>
+          <h1 id="welcomeTitle">Receipts organized. Tax time calmer.</h1>
+          <p>
+            Upload receipts, review missing details, and export a cleaner tax-year expense list.
+          </p>
+        </div>
+        <div class="hero-promise">
+          <span class="hero-check" aria-hidden="true">01</span>
+          <div>
+            <strong>Know what needs attention</strong>
+            <span>Spot missing totals, dates, and categories before export.</span>
+          </div>
+        </div>
+      </section>
 
       <main class="dashboard">
         <div class="column">
@@ -430,7 +654,8 @@
             <div class="form-grid">
               <div>
                 <label for="receiptFile">Choose file</label>
-                <input id="receiptFile" type="file" accept="image/*,.pdf" />
+                <input id="receiptFile" type="file" accept="image/*" />
+                <p class="input-hint">Image files only. PDFs aren't supported yet.</p>
               </div>
               <button id="uploadBtn" class="secondary-btn">Upload</button>
               <div id="uploadStatus" class="status">No file selected</div>
@@ -441,31 +666,34 @@
         <div class="column">
           <section class="card">
             <div class="section-heading">
-              <h2>Dashboard</h2>
-              <span id="updatedLabel" class="badge">Updated now</span>
+              <h2>Your receipt snapshot</h2>
+              <span id="updatedLabel" class="badge">Load receipts to begin</span>
             </div>
 
             <div class="stats-grid">
               <div class="stat-card">
-                <div class="label">Receipts</div>
-                <div id="receiptCount" class="value">0</div>
-                <div class="mini">This month</div>
+                <div class="label">Receipts saved</div>
+                <div id="receiptCount" class="value">—</div>
+                <div class="mini">Across your account</div>
               </div>
               <div class="stat-card">
-                <div class="label">Processed</div>
-                <div id="processedAmount" class="value">$0.00</div>
-                <div class="mini">OCR value</div>
+                <div class="label">Total tracked</div>
+                <div id="processedAmount" class="value">—</div>
+                <div class="mini">Sum of extracted receipt totals</div>
               </div>
-              <div class="stat-card">
-                <div class="label">Savings</div>
-                <div id="savingsValue" class="value">0%</div>
-                <div class="mini">Efficiency</div>
+              <div class="stat-card stat-card-review">
+                <div class="label">Needs review</div>
+                <div id="reviewCount" class="value">—</div>
+                <div id="reviewHint" class="mini review-hint">Load receipts to check for missing details</div>
               </div>
             </div>
           </section>
 
           <section class="card">
-            <h2>My Receipts</h2>
+            <div class="section-heading">
+              <h2>Your receipts</h2>
+              <span class="mini">Review flagged items before exporting</span>
+            </div>
             <div class="tax-export">
               <label class="tax-field" for="taxYearInput">
                 Tax year
@@ -504,6 +732,7 @@
             "Other"
           ];
           let activeReceiptId = null;
+          let currentReceipts = null;
 
           function escapeHtml(value) {
             return String(value ?? "")
@@ -561,10 +790,74 @@
         }
 
         if (!response.ok) {
-          const detail = typeof data.detail === "string" ? data.detail : null;
-          throw new Error(detail || `${fallbackMessage} (HTTP ${response.status}).`);
+          throw new Error(data.detail || `${fallbackMessage} (HTTP ${response.status}).`);
         }
         return data;
+      }
+
+      function receiptNeedsReview(receipt) {
+        const total = receipt.total_amount;
+        const hasValidTotal =
+          total !== null &&
+          total !== undefined &&
+          String(total).trim() !== "" &&
+          Number.isFinite(Number(total));
+        const hasDate = Boolean(String(receipt.invoice_date || "").trim());
+        const category = String(receipt.expense_category || "").trim().toLowerCase();
+
+        return !hasValidTotal || !hasDate || !category || category === "uncategorized";
+      }
+
+      function updateDashboardStats(receipts) {
+        const totalTracked = receipts.reduce((sum, receipt) => {
+          const amount = Number(receipt.total_amount);
+          return Number.isFinite(amount) ? sum + amount : sum;
+        }, 0);
+        const reviewCount = receipts.filter(receiptNeedsReview).length;
+
+        document.getElementById("receiptCount").textContent = receipts.length.toLocaleString();
+        document.getElementById("processedAmount").textContent =
+          new Intl.NumberFormat(undefined, {
+            style: "currency",
+            currency: "USD"
+          }).format(totalTracked);
+        document.getElementById("reviewCount").textContent = reviewCount.toLocaleString();
+        document.getElementById("reviewHint").textContent = receipts.length === 0
+          ? "Upload your first receipt to see your snapshot."
+          : reviewCount === 0
+            ? "Required details are present on every receipt."
+            : `${reviewCount} ${reviewCount === 1 ? "receipt needs" : "receipts need"} a total, date, or category.`;
+        document.getElementById("updatedLabel").textContent = "Updated just now";
+      }
+
+      function renderReceiptList(receipts) {
+        const list = document.getElementById("receiptsList");
+        currentReceipts = receipts;
+        updateDashboardStats(receipts);
+        list.replaceChildren();
+
+        if (receipts.length === 0) {
+          const emptyItem = document.createElement("li");
+          emptyItem.textContent = "No receipts yet. Upload your first one to get started.";
+          list.appendChild(emptyItem);
+          return;
+        }
+
+        receipts.forEach((receipt) => {
+          const listItem = document.createElement("li");
+          const button = document.createElement("button");
+          const status = document.createElement("span");
+          const needsReview = receiptNeedsReview(receipt);
+
+          button.className = "list-btn";
+          button.appendChild(document.createTextNode(receipt.filename || "Receipt"));
+          status.className = `receipt-chip ${needsReview ? "receipt-chip-review" : "receipt-chip-complete"}`;
+          status.textContent = needsReview ? "Needs review" : "Looks complete";
+          button.appendChild(status);
+          button.addEventListener("click", () => fetchReceiptById(receipt.id));
+          listItem.appendChild(button);
+          list.appendChild(listItem);
+        });
       }
 
       function showReceiptText(receipt) {
@@ -623,6 +916,12 @@
               expense_category: document.getElementById("expenseCategoryInput").value,
               business_purpose: document.getElementById("businessPurposeInput").value
             });
+            if (currentReceipts !== null) {
+              currentReceipts = currentReceipts.map((item) =>
+                item.id === updated.id ? updated : item
+              );
+              renderReceiptList(currentReceipts);
+            }
             showReceiptText(updated);
             setStatus("taxSaveStatus", "Tax details saved.", "#16a34a");
           } catch (error) {
@@ -820,10 +1119,7 @@
             body: JSON.stringify({ plan: "pro" })
           });
 
-          const data = await response.json();
-          if (!response.ok) {
-            throw new Error(data.detail || "Checkout unavailable");
-          }
+          const data = await readApiResponse(response, "Checkout unavailable");
 
           const checkoutUrl = data.checkout_url || data.url || data.redirect_url;
 
@@ -849,10 +1145,7 @@
             method: "POST",
             headers: { Authorization: `Bearer ${token}` }
           });
-          const data = await response.json();
-          if (!response.ok) {
-            throw new Error(data.detail || "Unable to open billing management");
-          }
+          const data = await readApiResponse(response, "Unable to open billing management");
           if (!data.url) {
             throw new Error("Stripe did not return a billing portal URL");
           }
@@ -928,6 +1221,15 @@
         try {
           const result = await uploadReceipt(fileInput);
           setStatus("uploadStatus", "Upload successful!", "#16a34a");
+          if (currentReceipts !== null) {
+            const existingIndex = currentReceipts.findIndex((receipt) => receipt.id === result.id);
+            if (existingIndex === -1) {
+              currentReceipts.unshift(result);
+            } else {
+              currentReceipts[existingIndex] = result;
+            }
+            renderReceiptList(currentReceipts);
+          }
           if (result.raw_text) {
             showReceiptText(result);
           }
@@ -941,24 +1243,12 @@
 
         try {
           const receipts = await fetchReceipts();
-          list.innerHTML = "";
-
-          if (!receipts || receipts.length === 0) {
-            list.innerHTML = "<li>No receipts found.</li>";
-            return;
-          }
-
-          receipts.forEach((receipt) => {
-            const li = document.createElement("li");
-            const button = document.createElement("button");
-            button.textContent = receipt.filename || "Receipt";
-            button.className = "list-btn";
-            button.addEventListener("click", () => fetchReceiptById(receipt.id));
-            li.appendChild(button);
-            list.appendChild(li);
-          });
+          renderReceiptList(receipts);
         } catch (error) {
-          list.innerHTML = `<li>${error.message}</li>`;
+          list.replaceChildren();
+          const errorItem = document.createElement("li");
+          errorItem.textContent = error.message;
+          list.appendChild(errorItem);
         }
       });
 
