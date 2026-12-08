@@ -7,7 +7,7 @@
       name="description"
       content="Organize receipt details and catch missing information before tax-time export."
     />
-    <title>ReceiptFlow | Tax-ready receipts</title>
+    <title data-i18n="documentTitle">ReceiptFlow | Tax-ready receipts</title>
     <style>
       :root {
         --bg: #f3f7f5;
@@ -87,6 +87,25 @@
         align-items: center;
         gap: 12px;
         flex-wrap: wrap;
+      }
+
+      .language-switch {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--muted);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .language-switch select {
+        min-height: 36px;
+        padding: 6px 9px;
+        color: var(--text);
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        font: inherit;
       }
 
       .badge {
@@ -572,25 +591,32 @@
         </div>
 
         <div class="nav-actions">
+          <label class="language-switch" for="languageSelect">
+            <span data-i18n="language">Language</span>
+            <select id="languageSelect" data-i18n-aria-label="language">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+          </label>
           <span class="badge" id="planBadge">Starter</span>
-          <button id="manageBillingBtn" class="secondary-btn" hidden>Manage billing</button>
-          <button id="upgradeBtn" class="upgrade-btn">Upgrade to Pro ($5/month)</button>
+          <button id="manageBillingBtn" class="secondary-btn" data-i18n="manageBilling" hidden>Manage billing</button>
+          <button id="upgradeBtn" class="upgrade-btn" data-i18n="upgradeToPro">Upgrade to Pro ($5/month)</button>
         </div>
       </nav>
 
       <section class="welcome-banner" aria-labelledby="welcomeTitle">
         <div class="hero-copy">
-          <div class="hero-kicker">For freelancers and small teams</div>
-          <h1 id="welcomeTitle">Receipts organized. Tax time calmer.</h1>
-          <p>
+          <div class="hero-kicker" data-i18n="heroAudience">For freelancers and small teams</div>
+          <h1 id="welcomeTitle" data-i18n="welcomeTitle">Receipts organized. Tax time calmer.</h1>
+          <p data-i18n="heroDescription">
             Upload receipts, review missing details, and export a cleaner tax-year expense list.
           </p>
         </div>
         <div class="hero-promise">
           <span class="hero-check" aria-hidden="true">01</span>
           <div>
-            <strong>Know what needs attention</strong>
-            <span>Spot missing totals, dates, and categories before export.</span>
+            <strong data-i18n="promiseTitle">Know what needs attention</strong>
+            <span data-i18n="promiseDescription">Spot missing totals, dates, and categories before export.</span>
           </div>
         </div>
       </section>
@@ -600,7 +626,7 @@
           <section class="card profile-card">
             <div class="profile-header">
               <div>
-                <div class="profile-label">Account</div>
+                <div class="profile-label" data-i18n="account">Account</div>
                 <div id="profileName" class="profile-name">Guest</div>
               </div>
               <div id="profileInitials" class="profile-avatar">G</div>
@@ -608,19 +634,19 @@
 
             <div class="profile-meta">
               <div class="metric">
-                <span class="metric-label">Plan</span>
+                <span class="metric-label" data-i18n="plan">Plan</span>
                 <span id="profilePlan" class="metric-value">Starter</span>
               </div>
               <div class="metric">
-                <span class="metric-label">Usage</span>
+                <span class="metric-label" data-i18n="usage">Usage</span>
                 <span id="profileUsage" class="metric-value">0 / 5</span>
               </div>
               <div class="metric" style="grid-column: 1 / -1;">
-                <span class="metric-label">Email</span>
+                <span class="metric-label" data-i18n="email">Email</span>
                 <span id="profileEmail" class="metric-value">-</span>
               </div>
               <div class="metric" style="grid-column: 1 / -1;">
-                <span class="metric-label">Status</span>
+                <span class="metric-label" data-i18n="status">Status</span>
                 <span id="profileStatus" class="metric-value">Pending</span>
               </div>
             </div>
@@ -628,37 +654,37 @@
 
           <section class="card">
             <div class="section-heading">
-              <h2>Login</h2>
+              <h2 data-i18n="login">Login</h2>
             </div>
 
             <div class="form-grid">
               <div>
-                <label for="email">Email</label>
-                <input id="email" type="email" placeholder="user@example.com" />
+                <label for="email" data-i18n="email">Email</label>
+                <input id="email" type="email" placeholder="user@example.com" data-i18n-placeholder="emailPlaceholder" />
               </div>
               <div>
-                <label for="password">Password</label>
-                <input id="password" type="password" placeholder="••••••••" />
+                <label for="password" data-i18n="password">Password</label>
+                <input id="password" type="password" placeholder="••••••••" data-i18n-placeholder="passwordPlaceholder" />
               </div>
-              <button id="loginBtn" class="primary-btn">Login</button>
-              <button id="createAccountBtn" class="secondary-btn">Create account</button>
-              <div id="loginStatus" class="status">Ready</div>
+              <button id="loginBtn" class="primary-btn" data-i18n="login">Login</button>
+              <button id="createAccountBtn" class="secondary-btn" data-i18n="createAccount">Create account</button>
+              <div id="loginStatus" class="status" data-i18n="ready">Ready</div>
             </div>
           </section>
 
           <section class="card">
             <div class="section-heading">
-              <h2>Upload Receipt</h2>
+              <h2 data-i18n="uploadReceipt">Upload Receipt</h2>
             </div>
 
             <div class="form-grid">
               <div>
-                <label for="receiptFile">Choose file</label>
+                <label for="receiptFile" data-i18n="chooseFile">Choose file</label>
                 <input id="receiptFile" type="file" accept="image/*" />
-                <p class="input-hint">Image files only. PDFs aren't supported yet.</p>
+                <p class="input-hint" data-i18n="imageFilesOnly">Image files only. PDFs aren't supported yet.</p>
               </div>
-              <button id="uploadBtn" class="secondary-btn">Upload</button>
-              <div id="uploadStatus" class="status">No file selected</div>
+              <button id="uploadBtn" class="secondary-btn" data-i18n="upload">Upload</button>
+              <div id="uploadStatus" class="status" data-i18n="noFileSelected">No file selected</div>
             </div>
           </section>
         </div>
@@ -666,48 +692,48 @@
         <div class="column">
           <section class="card">
             <div class="section-heading">
-              <h2>Your receipt snapshot</h2>
-              <span id="updatedLabel" class="badge">Load receipts to begin</span>
+              <h2 data-i18n="receiptSnapshot">Your receipt snapshot</h2>
+              <span id="updatedLabel" class="badge" data-i18n="loadReceiptsBegin">Load receipts to begin</span>
             </div>
 
             <div class="stats-grid">
               <div class="stat-card">
-                <div class="label">Receipts saved</div>
+                <div class="label" data-i18n="receiptsSaved">Receipts saved</div>
                 <div id="receiptCount" class="value">—</div>
-                <div class="mini">Across your account</div>
+                <div class="mini" data-i18n="acrossAccount">Across your account</div>
               </div>
               <div class="stat-card">
-                <div class="label">Total tracked</div>
+                <div class="label" data-i18n="totalTracked">Total tracked</div>
                 <div id="processedAmount" class="value">—</div>
-                <div class="mini">Sum of extracted receipt totals</div>
+                <div class="mini" data-i18n="sumExtracted">Sum of extracted receipt totals</div>
               </div>
               <div class="stat-card stat-card-review">
-                <div class="label">Needs review</div>
+                <div class="label" data-i18n="needsReview">Needs review</div>
                 <div id="reviewCount" class="value">—</div>
-                <div id="reviewHint" class="mini review-hint">Load receipts to check for missing details</div>
+                <div id="reviewHint" class="mini review-hint" data-i18n="loadReceiptsMissing">Load receipts to check for missing details</div>
               </div>
             </div>
           </section>
 
           <section class="card">
             <div class="section-heading">
-              <h2>Your receipts</h2>
-              <span class="mini">Review flagged items before exporting</span>
+              <h2 data-i18n="yourReceipts">Your receipts</h2>
+              <span class="mini" data-i18n="reviewBeforeExport">Review flagged items before exporting</span>
             </div>
             <div class="tax-export">
               <label class="tax-field" for="taxYearInput">
-                Tax year
+                <span data-i18n="taxYear">Tax year</span>
                 <input id="taxYearInput" type="number" min="2000" max="2100" />
               </label>
-              <button id="exportReceiptsBtn" class="secondary-btn">Export CSV</button>
+              <button id="exportReceiptsBtn" class="secondary-btn" data-i18n="exportCsv">Export CSV</button>
               <div id="exportStatus" class="status"></div>
             </div>
             <p class="tax-note">
-              Organizer only. Review receipt dates and categories with your tax professional.
+              <span data-i18n="organizerDisclaimer">Organizer only. Review receipt dates and categories with your tax professional.</span>
             </p>
-            <button id="fetchBtn" class="primary-btn">Load Receipts</button>
+            <button id="fetchBtn" class="primary-btn" data-i18n="loadReceipts">Load Receipts</button>
             <ul id="receiptsList" class="receipt-list"></ul>
-            <div id="receiptDetail" class="receipt-preview">No receipt selected.</div>
+            <div id="receiptDetail" class="receipt-preview" data-i18n="noReceiptSelected">No receipt selected.</div>
           </section>
         </div>
       </main>
@@ -715,6 +741,244 @@
 
         <script>
       const API_BASE = `${window.location.origin}/api/v1`;
+      const LANGUAGE_STORAGE_KEY = "receiptflow-language";
+      const translations = {
+        en: {
+          documentTitle: "ReceiptFlow | Tax-ready receipts",
+          language: "Language",
+          manageBilling: "Manage billing",
+          upgradeToPro: "Upgrade to Pro ($5/month)",
+          heroAudience: "For freelancers and small teams",
+          welcomeTitle: "Receipts organized. Tax time calmer.",
+          heroDescription: "Upload receipts, review missing details, and export a cleaner tax-year expense list.",
+          promiseTitle: "Know what needs attention",
+          promiseDescription: "Spot missing totals, dates, and categories before export.",
+          account: "Account",
+          guest: "Guest",
+          plan: "Plan",
+          usage: "Usage",
+          email: "Email",
+          status: "Status",
+          pending: "Pending",
+          starter: "Starter",
+          unlimited: "Unlimited",
+          login: "Login",
+          password: "Password",
+          emailPlaceholder: "user@example.com",
+          passwordPlaceholder: "••••••••",
+          createAccount: "Create account",
+          ready: "Ready",
+          uploadReceipt: "Upload Receipt",
+          chooseFile: "Choose file",
+          imageFilesOnly: "Image files only. PDFs aren't supported yet.",
+          upload: "Upload",
+          noFileSelected: "No file selected",
+          receiptSnapshot: "Your receipt snapshot",
+          loadReceiptsBegin: "Load receipts to begin",
+          receiptsSaved: "Receipts saved",
+          acrossAccount: "Across your account",
+          totalTracked: "Total tracked",
+          sumExtracted: "Sum of extracted receipt totals",
+          needsReview: "Needs review",
+          loadReceiptsMissing: "Load receipts to check for missing details",
+          uploadFirstReceipt: "Upload your first receipt to see your snapshot.",
+          allDetailsPresent: "Required details are present on every receipt.",
+          oneReceiptNeedsReview: "{count} receipt needs a total, date, or category.",
+          multipleReceiptsNeedReview: "{count} receipts need a total, date, or category.",
+          updatedJustNow: "Updated just now",
+          yourReceipts: "Your receipts",
+          reviewBeforeExport: "Review flagged items before exporting",
+          taxYear: "Tax year",
+          exportCsv: "Export CSV",
+          organizerDisclaimer: "Organizer only. Review receipt dates and categories with your tax professional.",
+          loadReceipts: "Load Receipts",
+          noReceiptSelected: "No receipt selected.",
+          noReceiptsYet: "No receipts yet. Upload your first one to get started.",
+          receipt: "Receipt",
+          looksComplete: "Looks complete",
+          filename: "Filename",
+          id: "ID",
+          total: "Total",
+          notAvailable: "N/A",
+          merchant: "Merchant",
+          receiptDate: "Receipt date",
+          datePlaceholder: "MM/DD/YYYY",
+          expenseCategory: "Expense category",
+          businessPurpose: "Business purpose (optional)",
+          saveTaxDetails: "Save tax details",
+          taxDetailsSaved: "Tax details saved.",
+          originalOcrText: "Original OCR text",
+          noOcrText: "No OCR text available.",
+          loginFailed: "Login failed",
+          accountCreationFailed: "Account creation failed",
+          noToken: "No token found. Please login first.",
+          chooseReceiptFile: "Please choose a receipt file first.",
+          profileLoadFailed: "Failed to load profile",
+          receiptsLoadFailed: "Failed to fetch receipts",
+          receiptDetailsFailed: "Failed to fetch receipt details",
+          receiptSaveFailed: "Failed to save receipt details",
+          exportFailed: "Failed to export receipts",
+          invalidTaxYear: "Enter a valid tax year between 2000 and 2100.",
+          loginBeforeUpgrade: "Please log in before upgrading.",
+          checkoutUnavailable: "Checkout unavailable",
+          checkoutUrlMissing: "Stripe checkout URL not returned",
+          checkoutStartFailed: "Unable to start Stripe checkout",
+          loginBeforeBilling: "Please log in to manage billing.",
+          billingPortalFailed: "Unable to open billing management",
+          billingUrlMissing: "Stripe did not return a billing portal URL",
+          csvDownloaded: "CSV export downloaded.",
+          loginSuccessful: "Login successful!",
+          emailPasswordRequired: "Enter an email and password to create an account.",
+          accountCreated: "Account created and signed in.",
+          checkoutComplete: "Checkout complete. Stripe is confirming your subscription.",
+          checkoutCancelled: "Checkout cancelled.",
+          sessionExpired: "Session expired. Please log in again.",
+          uploadSuccessful: "Upload successful!",
+          uploadFailed: "Upload failed",
+          nonJsonResponse: "{message} (HTTP {status}; server returned a non-JSON response).",
+          httpError: "{message} (HTTP {status}).",
+          categoryUncategorized: "Uncategorized",
+          categoryAdvertising: "Advertising",
+          categoryCarTravel: "Car and travel",
+          categoryContractors: "Contractors",
+          categoryInsurance: "Insurance",
+          categoryMeals: "Meals",
+          categoryOfficeSupplies: "Office supplies",
+          categoryProfessionalServices: "Professional services",
+          categoryRent: "Rent",
+          categorySoftware: "Software",
+          categorySupplies: "Supplies",
+          categoryUtilities: "Utilities",
+          categoryOther: "Other"
+        },
+        es: {
+          documentTitle: "ReceiptFlow | Recibos organizados",
+          language: "Idioma",
+          manageBilling: "Gestionar facturación",
+          upgradeToPro: "Mejorar a Pro ($5/mes)",
+          heroAudience: "Para trabajadores independientes y equipos pequeños",
+          welcomeTitle: "Recibos organizados. Menos estrés al declarar.",
+          heroDescription: "Sube recibos, revisa datos faltantes y exporta una lista más clara de gastos del año fiscal.",
+          promiseTitle: "Identifica lo que requiere atención",
+          promiseDescription: "Detecta totales, fechas y categorías faltantes antes de exportar.",
+          account: "Cuenta",
+          guest: "Invitado",
+          plan: "Plan",
+          usage: "Uso",
+          email: "Correo electrónico",
+          status: "Estado",
+          pending: "Pendiente",
+          starter: "Inicial",
+          unlimited: "Ilimitado",
+          login: "Iniciar sesión",
+          password: "Contraseña",
+          emailPlaceholder: "correo@ejemplo.com",
+          passwordPlaceholder: "••••••••",
+          createAccount: "Crear cuenta",
+          ready: "Listo",
+          uploadReceipt: "Subir recibo",
+          chooseFile: "Elegir archivo",
+          imageFilesOnly: "Solo archivos de imagen. Aún no se admiten archivos PDF.",
+          upload: "Subir",
+          noFileSelected: "No se seleccionó ningún archivo",
+          receiptSnapshot: "Resumen de recibos",
+          loadReceiptsBegin: "Carga recibos para comenzar",
+          receiptsSaved: "Recibos guardados",
+          acrossAccount: "En toda tu cuenta",
+          totalTracked: "Total registrado",
+          sumExtracted: "Suma de los totales extraídos de los recibos",
+          needsReview: "Requieren revisión",
+          loadReceiptsMissing: "Carga recibos para detectar datos faltantes",
+          uploadFirstReceipt: "Sube tu primer recibo para ver el resumen.",
+          allDetailsPresent: "Todos los recibos tienen los datos necesarios.",
+          oneReceiptNeedsReview: "A {count} recibo le falta el total, la fecha o la categoría.",
+          multipleReceiptsNeedReview: "A {count} recibos les falta el total, la fecha o la categoría.",
+          updatedJustNow: "Actualizado ahora",
+          yourReceipts: "Tus recibos",
+          reviewBeforeExport: "Revisa los elementos marcados antes de exportar",
+          taxYear: "Año fiscal",
+          exportCsv: "Exportar CSV",
+          organizerDisclaimer: "Solo organizador. Revisa las fechas y categorías de los recibos con tu asesor fiscal.",
+          loadReceipts: "Cargar recibos",
+          noReceiptSelected: "No hay ningún recibo seleccionado.",
+          noReceiptsYet: "Aún no hay recibos. Sube el primero para comenzar.",
+          receipt: "Recibo",
+          looksComplete: "Completo",
+          filename: "Nombre del archivo",
+          id: "ID",
+          total: "Total",
+          notAvailable: "No disponible",
+          merchant: "Comercio",
+          receiptDate: "Fecha del recibo",
+          datePlaceholder: "DD/MM/AAAA",
+          expenseCategory: "Categoría de gasto",
+          businessPurpose: "Propósito comercial (opcional)",
+          saveTaxDetails: "Guardar datos fiscales",
+          taxDetailsSaved: "Datos fiscales guardados.",
+          originalOcrText: "Texto OCR original",
+          noOcrText: "No hay texto OCR disponible.",
+          loginFailed: "No se pudo iniciar sesión",
+          accountCreationFailed: "No se pudo crear la cuenta",
+          noToken: "No se encontró el token. Inicia sesión primero.",
+          chooseReceiptFile: "Selecciona un archivo de recibo primero.",
+          profileLoadFailed: "No se pudo cargar el perfil",
+          receiptsLoadFailed: "No se pudieron cargar los recibos",
+          receiptDetailsFailed: "No se pudieron cargar los detalles del recibo",
+          receiptSaveFailed: "No se pudieron guardar los datos del recibo",
+          exportFailed: "No se pudieron exportar los recibos",
+          invalidTaxYear: "Ingresa un año fiscal válido entre 2000 y 2100.",
+          loginBeforeUpgrade: "Inicia sesión antes de cambiar de plan.",
+          checkoutUnavailable: "El pago no está disponible",
+          checkoutUrlMissing: "Stripe no devolvió el enlace de pago",
+          checkoutStartFailed: "No se pudo iniciar el pago de Stripe",
+          loginBeforeBilling: "Inicia sesión para gestionar la facturación.",
+          billingPortalFailed: "No se pudo abrir la gestión de facturación",
+          billingUrlMissing: "Stripe no devolvió el enlace del portal de facturación",
+          csvDownloaded: "Se descargó la exportación CSV.",
+          loginSuccessful: "¡Inicio de sesión correcto!",
+          emailPasswordRequired: "Ingresa un correo y una contraseña para crear una cuenta.",
+          accountCreated: "Cuenta creada y sesión iniciada.",
+          checkoutComplete: "Pago completado. Stripe está confirmando tu suscripción.",
+          checkoutCancelled: "Se canceló el pago.",
+          sessionExpired: "La sesión expiró. Inicia sesión de nuevo.",
+          uploadSuccessful: "¡Recibo subido correctamente!",
+          uploadFailed: "No se pudo subir el recibo",
+          nonJsonResponse: "{message} (HTTP {status}; el servidor devolvió una respuesta no JSON).",
+          httpError: "{message} (HTTP {status}).",
+          categoryUncategorized: "Sin categoría",
+          categoryAdvertising: "Publicidad",
+          categoryCarTravel: "Automóvil y viajes",
+          categoryContractors: "Contratistas",
+          categoryInsurance: "Seguro",
+          categoryMeals: "Comidas",
+          categoryOfficeSupplies: "Suministros de oficina",
+          categoryProfessionalServices: "Servicios profesionales",
+          categoryRent: "Alquiler",
+          categorySoftware: "Software",
+          categorySupplies: "Suministros",
+          categoryUtilities: "Servicios públicos",
+          categoryOther: "Otro"
+        }
+      };
+      const categoryTranslationKeys = {
+        Uncategorized: "categoryUncategorized",
+        Advertising: "categoryAdvertising",
+        "Car and travel": "categoryCarTravel",
+        Contractors: "categoryContractors",
+        Insurance: "categoryInsurance",
+        Meals: "categoryMeals",
+        "Office supplies": "categoryOfficeSupplies",
+        "Professional services": "categoryProfessionalServices",
+        Rent: "categoryRent",
+        Software: "categorySoftware",
+        Supplies: "categorySupplies",
+        Utilities: "categoryUtilities",
+        Other: "categoryOther"
+      };
+      const storedLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      let currentLanguage = ["en", "es"].includes(storedLanguage)
+        ? storedLanguage
+        : (navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en";
       let billingPortalAvailable = false;
           const EXPENSE_CATEGORIES = [
             "Uncategorized",
@@ -733,6 +997,52 @@
           ];
           let activeReceiptId = null;
           let currentReceipts = null;
+          let currentProfile = null;
+          let selectedReceipt = null;
+
+      function translate(key, values = {}) {
+        let value = translations[currentLanguage][key] || translations.en[key] || key;
+        Object.entries(values).forEach(([name, replacement]) => {
+          value = value.replaceAll(`{${name}}`, String(replacement));
+        });
+        return value;
+      }
+
+      function translationKeyFor(message) {
+        return Object.keys(translations.en).find((key) =>
+          translations.en[key] === message || translations.es[key] === message
+        );
+      }
+
+      function translateKnownMessage(message) {
+        const key = translationKeyFor(message);
+        return key ? translate(key) : message;
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = currentLanguage;
+        document.title = translate("documentTitle");
+        document.querySelectorAll("[data-i18n]").forEach((element) => {
+          element.textContent = translate(element.dataset.i18n);
+        });
+        document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+          element.placeholder = translate(element.dataset.i18nPlaceholder);
+        });
+        document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+          element.setAttribute("aria-label", translate(element.dataset.i18nAriaLabel));
+        });
+        document.querySelectorAll("[data-i18n-status]").forEach((element) => {
+          element.textContent = translate(element.dataset.i18nStatus);
+        });
+        document.getElementById("languageSelect").value = currentLanguage;
+        updateProfileUI(currentProfile);
+        if (currentReceipts !== null) {
+          renderReceiptList(currentReceipts);
+        }
+        if (selectedReceipt !== null) {
+          showReceiptText(selectedReceipt);
+        }
+      }
 
           function escapeHtml(value) {
             return String(value ?? "")
@@ -746,11 +1056,19 @@
       function setStatus(elementId, message, color = "#64748b") {
         const el = document.getElementById(elementId);
         if (!el) return;
-        el.textContent = message;
+        const key = translationKeyFor(message);
+        if (key) {
+          el.dataset.i18nStatus = key;
+          el.textContent = translate(key);
+        } else {
+          delete el.dataset.i18nStatus;
+          el.textContent = message;
+        }
         el.style.color = color;
       }
 
       function updateProfileUI(profile = null) {
+        currentProfile = profile;
         const nameEl = document.getElementById("profileName");
         const initialsEl = document.getElementById("profileInitials");
         const emailEl = document.getElementById("profileEmail");
@@ -761,18 +1079,21 @@
 
         const defaultPlan = "Starter";
         const plan = profile?.plan || defaultPlan;
+        const displayPlan = plan === defaultPlan ? translate("starter") : plan;
         const email = profile?.email || "-";
-        const usage = profile?.usage || (plan === "Pro" ? "0 / Unlimited" : "0 / 5");
+        const usage = String(profile?.usage || (plan === "Pro" ? "0 / Unlimited" : "0 / 5"))
+          .replace(/\bUnlimited\b/g, translate("unlimited"));
         const status = profile?.status || "Pending";
-        const displayName = profile?.name || (email !== "-" ? email : "Guest");
+        const displayStatus = status === "Pending" ? translate("pending") : status;
+        const displayName = profile?.name || (email !== "-" ? email : translate("guest"));
 
         nameEl.textContent = displayName;
         initialsEl.textContent = displayName.charAt(0).toUpperCase();
         emailEl.textContent = email;
-        planEl.textContent = plan;
+        planEl.textContent = displayPlan;
         usageEl.textContent = usage;
-        statusEl.textContent = status;
-        badgeEl.textContent = plan;
+        statusEl.textContent = displayStatus;
+        badgeEl.textContent = displayPlan;
         billingPortalAvailable = Boolean(profile?.billing_portal_available);
         document.getElementById("manageBillingBtn").hidden = !billingPortalAvailable;
         document.getElementById("upgradeBtn").hidden = plan === "Pro";
@@ -785,12 +1106,16 @@
           data = body ? JSON.parse(body) : {};
         } catch {
           throw new Error(
-            `${fallbackMessage} (HTTP ${response.status}; server returned a non-JSON response).`
+            translate("nonJsonResponse", { message: fallbackMessage, status: response.status })
           );
         }
 
         if (!response.ok) {
-          throw new Error(data.detail || `${fallbackMessage} (HTTP ${response.status}).`);
+          throw new Error(
+            data.detail
+              ? translateKnownMessage(data.detail)
+              : translate("httpError", { message: fallbackMessage, status: response.status })
+          );
         }
         return data;
       }
@@ -815,19 +1140,22 @@
         }, 0);
         const reviewCount = receipts.filter(receiptNeedsReview).length;
 
-        document.getElementById("receiptCount").textContent = receipts.length.toLocaleString();
+        const locale = currentLanguage === "es" ? "es-US" : "en-US";
+        document.getElementById("receiptCount").textContent = receipts.length.toLocaleString(locale);
         document.getElementById("processedAmount").textContent =
-          new Intl.NumberFormat(undefined, {
+          new Intl.NumberFormat(locale, {
             style: "currency",
             currency: "USD"
           }).format(totalTracked);
-        document.getElementById("reviewCount").textContent = reviewCount.toLocaleString();
+        document.getElementById("reviewCount").textContent = reviewCount.toLocaleString(locale);
         document.getElementById("reviewHint").textContent = receipts.length === 0
-          ? "Upload your first receipt to see your snapshot."
+          ? translate("uploadFirstReceipt")
           : reviewCount === 0
-            ? "Required details are present on every receipt."
-            : `${reviewCount} ${reviewCount === 1 ? "receipt needs" : "receipts need"} a total, date, or category.`;
-        document.getElementById("updatedLabel").textContent = "Updated just now";
+            ? translate("allDetailsPresent")
+            : translate(reviewCount === 1 ? "oneReceiptNeedsReview" : "multipleReceiptsNeedReview", {
+              count: reviewCount.toLocaleString(locale)
+            });
+        document.getElementById("updatedLabel").textContent = translate("updatedJustNow");
       }
 
       function renderReceiptList(receipts) {
@@ -838,7 +1166,7 @@
 
         if (receipts.length === 0) {
           const emptyItem = document.createElement("li");
-          emptyItem.textContent = "No receipts yet. Upload your first one to get started.";
+          emptyItem.textContent = translate("noReceiptsYet");
           list.appendChild(emptyItem);
           return;
         }
@@ -850,9 +1178,9 @@
           const needsReview = receiptNeedsReview(receipt);
 
           button.className = "list-btn";
-          button.appendChild(document.createTextNode(receipt.filename || "Receipt"));
+          button.appendChild(document.createTextNode(receipt.filename || translate("receipt")));
           status.className = `receipt-chip ${needsReview ? "receipt-chip-review" : "receipt-chip-complete"}`;
-          status.textContent = needsReview ? "Needs review" : "Looks complete";
+          status.textContent = needsReview ? translate("needsReview") : translate("looksComplete");
           button.appendChild(status);
           button.addEventListener("click", () => fetchReceiptById(receipt.id));
           listItem.appendChild(button);
@@ -864,46 +1192,50 @@
         const detailBox = document.getElementById("receiptDetail");
         if (!receipt) {
           activeReceiptId = null;
-          detailBox.textContent = "No receipt selected.";
+          selectedReceipt = null;
+          detailBox.textContent = translate("noReceiptSelected");
           return;
         }
 
+        selectedReceipt = receipt;
         activeReceiptId = receipt.id;
-        const total = receipt.total_amount ?? "N/A";
+        const total = receipt.total_amount === null || receipt.total_amount === undefined
+          ? escapeHtml(translate("notAvailable"))
+          : `$${escapeHtml(receipt.total_amount)}`;
         const date = receipt.invoice_date ?? "";
-        const text = receipt.raw_text || "No OCR text available.";
+        const text = receipt.raw_text || translate("noOcrText");
         const safeText = escapeHtml(text).replace(/\r?\n/g, "<br>");
         const selectedCategory = receipt.expense_category || "Uncategorized";
         const categoryOptions = EXPENSE_CATEGORIES.map((category) => `
           <option value="${escapeHtml(category)}" ${category === selectedCategory ? "selected" : ""}>
-            ${escapeHtml(category)}
+            ${escapeHtml(translate(categoryTranslationKeys[category]))}
           </option>
         `).join("");
 
         detailBox.innerHTML = `
-          <strong>Filename:</strong> ${escapeHtml(receipt.filename || "Unknown")}<br>
-          <strong>ID:</strong> ${receipt.id}<br>
-          <strong>Total:</strong> $${total}<br>
+          <strong>${escapeHtml(translate("filename"))}:</strong> ${escapeHtml(receipt.filename || translate("notAvailable"))}<br>
+          <strong>${escapeHtml(translate("id"))}:</strong> ${receipt.id}<br>
+          <strong>${escapeHtml(translate("total"))}:</strong> ${total}<br>
           <div class="tax-field">
-            <label for="merchantInput">Merchant</label>
+            <label for="merchantInput">${escapeHtml(translate("merchant"))}</label>
             <input id="merchantInput" maxlength="255" value="${escapeHtml(receipt.merchant || "")}">
           </div>
           <div class="tax-field">
-            <label for="invoiceDateInput">Receipt date</label>
-            <input id="invoiceDateInput" maxlength="50" value="${escapeHtml(date)}" placeholder="MM/DD/YYYY">
+            <label for="invoiceDateInput">${escapeHtml(translate("receiptDate"))}</label>
+            <input id="invoiceDateInput" maxlength="50" value="${escapeHtml(date)}" placeholder="${escapeHtml(translate("datePlaceholder"))}">
           </div>
           <div class="tax-field">
-            <label for="expenseCategoryInput">Expense category</label>
+            <label for="expenseCategoryInput">${escapeHtml(translate("expenseCategory"))}</label>
             <select id="expenseCategoryInput">${categoryOptions}</select>
           </div>
           <div class="tax-field">
-            <label for="businessPurposeInput">Business purpose (optional)</label>
+            <label for="businessPurposeInput">${escapeHtml(translate("businessPurpose"))}</label>
             <textarea id="businessPurposeInput" maxlength="1000">${escapeHtml(receipt.business_purpose || "")}</textarea>
           </div>
-          <button id="saveTaxDetailsBtn" class="primary-btn">Save tax details</button>
+          <button id="saveTaxDetailsBtn" class="primary-btn">${escapeHtml(translate("saveTaxDetails"))}</button>
           <div id="taxSaveStatus" class="status"></div>
           <details>
-            <summary>Original OCR text</summary>
+            <summary>${escapeHtml(translate("originalOcrText"))}</summary>
             <div>${safeText}</div>
           </details>
         `;
@@ -933,7 +1265,7 @@
       async function fetchProfile() {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          throw new Error("No token found. Please login first.");
+          throw new Error(translate("noToken"));
         }
 
         const response = await fetch(`${API_BASE}/profile`, {
@@ -944,7 +1276,7 @@
         });
 
         if (!response.ok) {
-          throw new Error("Failed to load profile");
+          throw new Error(translate("profileLoadFailed"));
         }
 
         return await response.json();
@@ -964,7 +1296,7 @@
         });
 
         if (!response.ok) {
-          throw new Error("Login failed");
+          throw new Error(translate("loginFailed"));
         }
 
         const data = await response.json();
@@ -981,19 +1313,19 @@
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.detail || "Account creation failed");
+          throw new Error(data.detail ? translateKnownMessage(data.detail) : translate("accountCreationFailed"));
         }
       }
 
       async function uploadReceipt(fileInput) {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          throw new Error("No token found. Please login first.");
+          throw new Error(translate("noToken"));
         }
 
         const file = fileInput.files[0];
         if (!file) {
-          throw new Error("Please choose a receipt file first.");
+          throw new Error(translate("chooseReceiptFile"));
         }
 
         const formData = new FormData();
@@ -1007,13 +1339,13 @@
           body: formData
         });
 
-        return await readApiResponse(response, "Upload failed");
+        return await readApiResponse(response, translate("uploadFailed"));
       }
 
       async function fetchReceipts() {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          throw new Error("No token found. Please login first.");
+          throw new Error(translate("noToken"));
         }
 
         const response = await fetch(`${API_BASE}/receipts`, {
@@ -1024,7 +1356,7 @@
         });
 
         if (!response.ok) {
-          throw new Error("Failed to fetch receipts");
+          throw new Error(translate("receiptsLoadFailed"));
         }
 
         return await response.json();
@@ -1033,7 +1365,7 @@
       async function fetchReceiptById(receiptId) {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          throw new Error("No token found. Please login first.");
+          throw new Error(translate("noToken"));
         }
 
         const response = await fetch(`${API_BASE}/receipts/${receiptId}`, {
@@ -1044,7 +1376,7 @@
         });
 
         if (!response.ok) {
-          throw new Error("Failed to fetch receipt details");
+          throw new Error(translate("receiptDetailsFailed"));
         }
 
         const receipt = await response.json();
@@ -1055,7 +1387,7 @@
       async function updateReceipt(receiptId, updates) {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          throw new Error("No token found. Please login first.");
+          throw new Error(translate("noToken"));
         }
 
         const response = await fetch(`${API_BASE}/receipts/${receiptId}`, {
@@ -1069,7 +1401,11 @@
 
         if (!response.ok) {
           const error = await response.json();
-          throw new Error(error.detail || "Failed to save receipt details");
+          throw new Error(
+            error.detail
+              ? translateKnownMessage(error.detail)
+              : translate("receiptSaveFailed")
+          );
         }
         return await response.json();
       }
@@ -1077,12 +1413,12 @@
       async function exportReceipts() {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          throw new Error("No token found. Please login first.");
+          throw new Error(translate("noToken"));
         }
 
         const taxYear = Number(document.getElementById("taxYearInput").value);
         if (!Number.isInteger(taxYear) || taxYear < 2000 || taxYear > 2100) {
-          throw new Error("Enter a valid tax year between 2000 and 2100.");
+          throw new Error(translate("invalidTaxYear"));
         }
 
         const response = await fetch(
@@ -1091,7 +1427,11 @@
         );
         if (!response.ok) {
           const error = await response.json();
-          throw new Error(error.detail || "Failed to export receipts");
+          throw new Error(
+            error.detail
+              ? translateKnownMessage(error.detail)
+              : translate("exportFailed")
+          );
         }
 
         const downloadUrl = URL.createObjectURL(await response.blob());
@@ -1105,7 +1445,7 @@
       async function startCheckout() {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          setStatus("loginStatus", "Please log in before upgrading.", "#dc2626");
+          setStatus("loginStatus", translate("loginBeforeUpgrade"), "#dc2626");
           return;
         }
 
@@ -1119,24 +1459,24 @@
             body: JSON.stringify({ plan: "pro" })
           });
 
-          const data = await readApiResponse(response, "Checkout unavailable");
+          const data = await readApiResponse(response, translate("checkoutUnavailable"));
 
           const checkoutUrl = data.checkout_url || data.url || data.redirect_url;
 
           if (!checkoutUrl) {
-            throw new Error("Stripe checkout URL not returned");
+            throw new Error(translate("checkoutUrlMissing"));
           }
 
           window.location.href = checkoutUrl;
         } catch (error) {
-          setStatus("loginStatus", error.message || "Unable to start Stripe checkout", "#dc2626");
+          setStatus("loginStatus", error.message || translate("checkoutStartFailed"), "#dc2626");
         }
       }
 
       async function openBillingPortal() {
         const token = localStorage.getItem("access_token");
         if (!token) {
-          setStatus("loginStatus", "Please log in to manage billing.", "#dc2626");
+          setStatus("loginStatus", translate("loginBeforeBilling"), "#dc2626");
           return;
         }
 
@@ -1145,9 +1485,9 @@
             method: "POST",
             headers: { Authorization: `Bearer ${token}` }
           });
-          const data = await readApiResponse(response, "Unable to open billing management");
+          const data = await readApiResponse(response, translate("billingPortalFailed"));
           if (!data.url) {
-            throw new Error("Stripe did not return a billing portal URL");
+            throw new Error(translate("billingUrlMissing"));
           }
           window.location.href = data.url;
         } catch (error) {
@@ -1161,7 +1501,7 @@
       document.getElementById("exportReceiptsBtn").addEventListener("click", async () => {
         try {
           await exportReceipts();
-          setStatus("exportStatus", "CSV export downloaded.", "#16a34a");
+          setStatus("exportStatus", translate("csvDownloaded"), "#16a34a");
         } catch (error) {
           setStatus("exportStatus", error.message, "#dc2626");
         }
@@ -1173,7 +1513,7 @@
 
         try {
           await login(email, password);
-          setStatus("loginStatus", "Login successful!", "#16a34a");
+          setStatus("loginStatus", translate("loginSuccessful"), "#16a34a");
           const profile = await fetchProfile();
           updateProfileUI(profile);
         } catch (error) {
@@ -1185,7 +1525,7 @@
         const email = document.getElementById("email").value.trim();
         const password = document.getElementById("password").value;
         if (!email || !password) {
-          setStatus("loginStatus", "Enter an email and password to create an account.", "#dc2626");
+          setStatus("loginStatus", translate("emailPasswordRequired"), "#dc2626");
           return;
         }
 
@@ -1193,7 +1533,7 @@
           await createAccount(email, password);
           await login(email, password);
           updateProfileUI(await fetchProfile());
-          setStatus("loginStatus", "Account created and signed in.", "#16a34a");
+          setStatus("loginStatus", translate("accountCreated"), "#16a34a");
         } catch (error) {
           setStatus("loginStatus", error.message, "#dc2626");
         }
@@ -1201,9 +1541,9 @@
 
       const checkoutStatus = new URLSearchParams(window.location.search).get("checkout");
       if (checkoutStatus === "success") {
-        setStatus("loginStatus", "Checkout complete. Stripe is confirming your subscription.");
+        setStatus("loginStatus", translate("checkoutComplete"));
       } else if (checkoutStatus === "cancelled") {
-        setStatus("loginStatus", "Checkout cancelled.");
+        setStatus("loginStatus", translate("checkoutCancelled"));
       }
 
       if (localStorage.getItem("access_token")) {
@@ -1211,7 +1551,7 @@
           .then(updateProfileUI)
           .catch(() => {
             localStorage.removeItem("access_token");
-            setStatus("loginStatus", "Session expired. Please log in again.", "#dc2626");
+            setStatus("loginStatus", translate("sessionExpired"), "#dc2626");
           });
       }
 
@@ -1220,7 +1560,7 @@
 
         try {
           const result = await uploadReceipt(fileInput);
-          setStatus("uploadStatus", "Upload successful!", "#16a34a");
+          setStatus("uploadStatus", translate("uploadSuccessful"), "#16a34a");
           if (currentReceipts !== null) {
             const existingIndex = currentReceipts.findIndex((receipt) => receipt.id === result.id);
             if (existingIndex === -1) {
@@ -1247,7 +1587,7 @@
         } catch (error) {
           list.replaceChildren();
           const errorItem = document.createElement("li");
-          errorItem.textContent = error.message;
+          errorItem.textContent = translateKnownMessage(error.message);
           list.appendChild(errorItem);
         }
       });
@@ -1264,6 +1604,13 @@
           updateProfileUI({ name: "Guest", plan: "Starter", usage: "0 / 5", status: "Pending" });
         }
       });
+
+      document.getElementById("languageSelect").addEventListener("change", (event) => {
+        currentLanguage = event.target.value;
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, currentLanguage);
+        applyLanguage();
+      });
+      applyLanguage();
     </script>
 
   </body>
