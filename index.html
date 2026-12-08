@@ -503,6 +503,20 @@
         margin: 14px 0;
       }
 
+      .export-actions {
+        display: flex;
+        align-items: center;
+        flex: 1 1 420px;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .export-actions .tax-note {
+        flex: 1 1 240px;
+        max-width: 480px;
+        margin: 0;
+      }
+
       .tax-field {
         display: flex;
         flex-direction: column;
@@ -731,12 +745,14 @@
                 <span data-i18n="taxYear">Tax year</span>
                 <input id="taxYearInput" type="number" min="2000" max="2100" />
               </label>
-              <button id="exportReceiptsBtn" class="secondary-btn" data-i18n="exportCsv">Export CSV</button>
-              <div id="exportStatus" class="status"></div>
+              <div class="export-actions">
+                <button id="exportReceiptsBtn" class="secondary-btn" data-i18n="exportCsv">Export CSV</button>
+                <p class="tax-note">
+                  <span data-i18n="organizerDisclaimer">Organizer only. Review receipt dates and categories with your tax professional.</span>
+                </p>
+                <div id="exportStatus" class="status"></div>
+              </div>
             </div>
-            <p class="tax-note">
-              <span data-i18n="organizerDisclaimer">Organizer only. Review receipt dates and categories with your tax professional.</span>
-            </p>
             <button id="fetchBtn" class="primary-btn" data-i18n="loadReceipts">Load Receipts</button>
             <ul id="receiptsList" class="receipt-list"></ul>
             <div id="receiptDetail" class="receipt-preview" data-i18n="noReceiptSelected">No receipt selected.</div>
