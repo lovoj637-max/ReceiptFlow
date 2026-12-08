@@ -193,6 +193,11 @@
         background: linear-gradient(145deg, #eaf5f0, #f8fbf9);
       }
 
+      .profile-logout {
+        width: 100%;
+        margin-top: 14px;
+      }
+
       .profile-header {
         display: flex;
         justify-content: space-between;
@@ -650,9 +655,10 @@
                 <span id="profileStatus" class="metric-value">Pending</span>
               </div>
             </div>
+            <button id="logoutBtn" class="secondary-btn profile-logout" data-i18n="logout" hidden>Log out</button>
           </section>
 
-          <section class="card">
+          <section id="authCard" class="card">
             <div class="section-heading">
               <h2 data-i18n="login">Login</h2>
             </div>
@@ -759,6 +765,7 @@
           usage: "Usage",
           email: "Email",
           status: "Status",
+          active: "Active",
           pending: "Pending",
           starter: "Starter",
           unlimited: "Unlimited",
@@ -767,6 +774,8 @@
           emailPlaceholder: "user@example.com",
           passwordPlaceholder: "••••••••",
           createAccount: "Create account",
+          logout: "Log out",
+          loggedOut: "You have been signed out.",
           ready: "Ready",
           uploadReceipt: "Upload Receipt",
           chooseFile: "Choose file",
@@ -867,6 +876,7 @@
           usage: "Uso",
           email: "Correo electrónico",
           status: "Estado",
+          active: "Activo",
           pending: "Pendiente",
           starter: "Inicial",
           unlimited: "Ilimitado",
@@ -875,6 +885,8 @@
           emailPlaceholder: "correo@ejemplo.com",
           passwordPlaceholder: "••••••••",
           createAccount: "Crear cuenta",
+          logout: "Cerrar sesión",
+          loggedOut: "Has cerrado sesión.",
           ready: "Listo",
           uploadReceipt: "Subir recibo",
           chooseFile: "Elegir archivo",
@@ -1084,7 +1096,9 @@
         const usage = String(profile?.usage || (plan === "Pro" ? "0 / Unlimited" : "0 / 5"))
           .replace(/\bUnlimited\b/g, translate("unlimited"));
         const status = profile?.status || "Pending";
-        const displayStatus = status === "Pending" ? translate("pending") : status;
+        const displayStatus = status === "Active"
+          ? translate("active")
+          : status === "Pending" ? translate("pending") : status;
         const displayName = profile?.name || (email !== "-" ? email : translate("guest"));
 
         nameEl.textContent = displayName;
@@ -1097,6 +1111,29 @@
         billingPortalAvailable = Boolean(profile?.billing_portal_available);
         document.getElementById("manageBillingBtn").hidden = !billingPortalAvailable;
         document.getElementById("upgradeBtn").hidden = plan === "Pro";
+        const loggedIn = Boolean(profile?.email);
+        document.getElementById("authCard").hidden = loggedIn;
+        document.getElementById("logoutBtn").hidden = !loggedIn;
+      }
+
+      function logOut() {
+        localStorage.removeItem("access_token");
+        updateProfileUI(null);
+        currentReceipts = null;
+        selectedReceipt = null;
+        activeReceiptId = null;
+        document.getElementById("receiptsList").replaceChildren();
+        document.getElementById("receiptCount").textContent = "—";
+        document.getElementById("processedAmount").textContent = "—";
+        document.getElementById("reviewCount").textContent = "—";
+        document.getElementById("reviewHint").textContent = translate("loadReceiptsMissing");
+        document.getElementById("updatedLabel").textContent = translate("loadReceiptsBegin");
+        document.getElementById("receiptDetail").textContent = translate("noReceiptSelected");
+        document.getElementById("receiptFile").value = "";
+        document.getElementById("password").value = "";
+        document.getElementById("exportStatus").textContent = "";
+        setStatus("uploadStatus", translate("noFileSelected"));
+        setStatus("loginStatus", translate("loggedOut"));
       }
 
       async function readApiResponse(response, fallbackMessage) {
@@ -1497,6 +1534,7 @@
 
       document.getElementById("upgradeBtn").addEventListener("click", startCheckout);
       document.getElementById("manageBillingBtn").addEventListener("click", openBillingPortal);
+      document.getElementById("logoutBtn").addEventListener("click", logOut);
       document.getElementById("taxYearInput").value = new Date().getFullYear();
       document.getElementById("exportReceiptsBtn").addEventListener("click", async () => {
         try {
@@ -1546,15 +1584,6 @@
         setStatus("loginStatus", translate("checkoutCancelled"));
       }
 
-      if (localStorage.getItem("access_token")) {
-        fetchProfile()
-          .then(updateProfileUI)
-          .catch(() => {
-            localStorage.removeItem("access_token");
-            setStatus("loginStatus", translate("sessionExpired"), "#dc2626");
-          });
-      }
-
       document.getElementById("uploadBtn").addEventListener("click", async () => {
         const fileInput = document.getElementById("receiptFile");
 
@@ -1601,7 +1630,9 @@
           const profile = await fetchProfile();
           updateProfileUI(profile);
         } catch (error) {
-          updateProfileUI({ name: "Guest", plan: "Starter", usage: "0 / 5", status: "Pending" });
+          localStorage.removeItem("access_token");
+          updateProfileUI(null);
+          setStatus("loginStatus", translate("sessionExpired"), "#dc2626");
         }
       });
 
