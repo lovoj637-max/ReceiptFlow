@@ -3,8 +3,7 @@
 ReceiptFlow is a FastAPI application for uploading receipt images and extracting
 text, totals, and dates with Tesseract OCR.
 It helps freelancers and small teams spot missing receipt details before
-exporting tax-year expenses. The interface is available in English and Spanish.
-
+exporting tax-year expenses. The interface is available in English and Spanish. ¨This is the web site please try it for freelances and small team entrepreneurs click here https://automatereceiptflow.onrender.com give some feedback to improve the service thank you¨.
 ## Deploy on Render
 
 1. Push this repository to GitHub.
