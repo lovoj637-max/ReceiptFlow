@@ -54,18 +54,6 @@ with `PATCH` and `DELETE /api/v1/expenses/{id}` for changes. Categories are for
 organizing records; users should verify tax treatment with a qualified tax
 professional.
 
-## Deploy on Railway
-
-1. Create a PostgreSQL database service in Railway and link it to the API service.
-2. Add `SECRET_KEY` to the API service variables.
-3. Railway will provide `DATABASE_URL` automatically from the linked PostgreSQL
-   database. Do not paste `${{receiptflow-db.DATABASE_URL}}` as a literal value.
-4. Optionally set `UPLOAD_DIR` to a persistent Railway volume mount path.
-5. Railway uses the repository's `Dockerfile`, which installs the Tesseract
-   executable required for OCR.
-
-`railway.toml` configures the build, start command, and `/health` check.
-
 ### Stripe subscriptions
 
 1. In Stripe, create the Pro product and a recurring USD $5/month Price.
