@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timedelta
+from datetime import datetime, timedelta
 import csv
 import hashlib
 import io
@@ -20,11 +20,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import Base, engine, ensure_database_schema, get_db
-from model import Document, PaymentMethod, User
+from model import Document, Expense, PaymentMethod, User
 from parser import process_receipt_image
 from schames import (
     DocumentResponse,
     DocumentUpdate,
+    ExpenseCreate,
+    ExpenseResponse,
+    ExpenseUpdate,
     EXPENSE_CATEGORIES,
     PaymentMethodCreate,
     PaymentMethodResponse,
@@ -49,7 +52,7 @@ SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY must be set in the environment")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 1440
+ACCESS_TOKEN_EXPIRE_MINUTES = 7 * 24 * 60
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", os.path.join(os.getcwd(), "uploads"))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/token")
@@ -431,6 +434,103 @@ def update_receipt(
     return receipt
 
 
+@app.post("/api/v1/expenses", response_model=ExpenseResponse, status_code=201)
+def create_expense(
+    expense: ExpenseCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    merchant = expense.merchant.strip()
+    if not merchant:
+        raise HTTPException(status_code=422, detail="Merchant is required")
+    if expense.expense_category not in EXPENSE_CATEGORIES:
+        raise HTTPException(status_code=422, detail="Invalid expense category")
+
+    record = Expense(
+        user_id=current_user.id,
+        merchant=merchant,
+        amount=expense.amount,
+        expense_date=expense.expense_date,
+        expense_category=expense.expense_category,
+        business_purpose=(expense.business_purpose or "").strip() or None,
+    )
+    db.add(record)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+@app.get("/api/v1/expenses", response_model=List[ExpenseResponse])
+def get_user_expenses(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return (
+        db.query(Expense)
+        .filter(Expense.user_id == current_user.id)
+        .order_by(Expense.expense_date.desc(), Expense.id.desc())
+        .all()
+    )
+
+
+@app.patch("/api/v1/expenses/{expense_id}", response_model=ExpenseResponse)
+def update_expense(
+    expense_id: int,
+    updates: ExpenseUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    record = (
+        db.query(Expense)
+        .filter(Expense.id == expense_id, Expense.user_id == current_user.id)
+        .first()
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Expense not found")
+
+    fields = updates.model_dump(exclude_unset=True)
+    for required_field in ("merchant", "amount", "expense_date", "expense_category"):
+        if required_field in fields and fields[required_field] is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{required_field.replace('_', ' ').capitalize()} is required",
+            )
+    if "merchant" in fields and fields["merchant"] is not None:
+        fields["merchant"] = fields["merchant"].strip()
+        if not fields["merchant"]:
+            raise HTTPException(status_code=422, detail="Merchant is required")
+    if (
+        "expense_category" in fields
+        and fields["expense_category"] not in EXPENSE_CATEGORIES
+    ):
+        raise HTTPException(status_code=422, detail="Invalid expense category")
+    if "business_purpose" in fields and fields["business_purpose"] is not None:
+        fields["business_purpose"] = fields["business_purpose"].strip() or None
+
+    for field, value in fields.items():
+        setattr(record, field, value)
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+@app.delete("/api/v1/expenses/{expense_id}", status_code=204)
+def delete_expense(
+    expense_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    record = (
+        db.query(Expense)
+        .filter(Expense.id == expense_id, Expense.user_id == current_user.id)
+        .first()
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    db.delete(record)
+    db.commit()
+
+
 def _parse_receipt_date(invoice_date: str | None) -> datetime | None:
     if not invoice_date:
         return None
@@ -494,6 +594,28 @@ def export_receipts_csv(
                 _safe_csv_text(document.business_purpose),
                 _safe_csv_text(document.filename),
                 review_needed,
+            ]
+        )
+
+    manual_expenses = (
+        db.query(Expense)
+        .filter(Expense.user_id == current_user.id)
+        .order_by(Expense.expense_date, Expense.id)
+        .all()
+    )
+    for expense in manual_expenses:
+        if expense.expense_date.year != tax_year:
+            continue
+        writer.writerow(
+            [
+                str(tax_year),
+                expense.expense_date.isoformat(),
+                _safe_csv_text(expense.merchant),
+                expense.amount,
+                _safe_csv_text(expense.expense_category),
+                _safe_csv_text(expense.business_purpose),
+                "",
+                "",
             ]
         )
 

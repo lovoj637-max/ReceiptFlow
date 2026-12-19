@@ -7,6 +7,7 @@ import json
 import tempfile
 import time
 import unittest
+from datetime import date
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -23,8 +24,25 @@ from starlette.datastructures import UploadFile
 import database
 import main
 from database import Base
-from model import Document, User
-from schames import DocumentUpdate, StripePriceCreate
+from model import Document, Expense, User
+from schames import (
+    DocumentUpdate,
+    ExpenseCreate,
+    ExpenseUpdate,
+    StripePriceCreate,
+)
+
+
+class DatabaseUrlTests(unittest.TestCase):
+    def test_normalizes_postgres_url_and_surrounding_whitespace(self):
+        self.assertEqual(
+            database._normalize_database_url("  postgres://db.example/app  "),
+            "postgresql://db.example/app",
+        )
+
+    def test_rejects_empty_database_url(self):
+        with self.assertRaisesRegex(RuntimeError, "DATABASE_URL must not be empty"):
+            database._normalize_database_url("  ")
 
 
 class ReceiptDeduplicationTests(unittest.TestCase):
@@ -67,6 +85,31 @@ class ReceiptDeduplicationTests(unittest.TestCase):
         self.session.commit()
         return user
 
+    def test_login_access_token_expires_after_seven_days(self):
+        password = "test-password"
+        user = User(
+            email="token-expiration@example.com",
+            hashed_password=main.get_password_hash(password),
+        )
+        self.session.add(user)
+        self.session.commit()
+
+        response = main.login_for_access_token(
+            form_data=SimpleNamespace(username=user.email, password=password),
+            db=self.session,
+        )
+        payload = main.jwt.decode(
+            response["access_token"],
+            main.SECRET_KEY,
+            algorithms=[main.ALGORITHM],
+        )
+
+        self.assertAlmostEqual(
+            payload["exp"] - time.time(),
+            7 * 24 * 60 * 60,
+            delta=2,
+        )
+
     def stripe_request(self, event, secret, valid_signature=True):
         payload = json.dumps(event, separators=(",", ":")).encode()
         timestamp = int(time.time())
@@ -102,6 +145,21 @@ class ReceiptDeduplicationTests(unittest.TestCase):
     def upload(self, user, content, filename="receipt.png"):
         file = UploadFile(file=BytesIO(content), filename=filename)
         return main.upload_receipt(file=file, current_user=user, db=self.session)
+
+    def test_parser_error_is_returned_as_bad_request_detail(self):
+        user = self.create_user("parser-error@example.com")
+        error_detail = "Could not process image file: Tesseract is unavailable"
+
+        with patch.object(
+            main,
+            "process_receipt_image",
+            side_effect=ValueError(error_detail),
+        ):
+            with self.assertRaises(main.HTTPException) as error:
+                self.upload(user, b"invalid image data")
+
+        self.assertEqual(error.exception.status_code, 400)
+        self.assertEqual(error.exception.detail, error_detail)
 
     def test_repeated_upload_returns_existing_receipt(self):
         user = self.create_user("one@example.com")
@@ -301,6 +359,89 @@ class ReceiptDeduplicationTests(unittest.TestCase):
             )
 
         self.assertEqual(error.exception.status_code, 404)
+
+    def test_expenses_can_be_created_listed_updated_and_deleted_by_owner(self):
+        user = self.create_user("expenses@example.com")
+        other_user = self.create_user("other-expenses@example.com")
+
+        expense = main.create_expense(
+            ExpenseCreate(
+                merchant="  Coffee Shop  ",
+                amount=8.75,
+                expense_date=date(2026, 11, 24),
+                expense_category="Meals",
+                business_purpose="Team meeting",
+            ),
+            db=self.session,
+            current_user=user,
+        )
+
+        self.assertEqual(expense.merchant, "Coffee Shop")
+        self.assertEqual(expense.amount, 8.75)
+        self.assertEqual(
+            [item.id for item in main.get_user_expenses(self.session, user)],
+            [expense.id],
+        )
+        self.assertEqual(main.get_user_expenses(self.session, other_user), [])
+
+        updated = main.update_expense(
+            expense.id,
+            ExpenseUpdate(amount=12.5, business_purpose=""),
+            db=self.session,
+            current_user=user,
+        )
+        self.assertEqual(updated.amount, 12.5)
+        self.assertIsNone(updated.business_purpose)
+
+        with self.assertRaises(main.HTTPException) as error:
+            main.update_expense(
+                expense.id,
+                ExpenseUpdate(amount=1),
+                db=self.session,
+                current_user=other_user,
+            )
+        self.assertEqual(error.exception.status_code, 404)
+
+        main.delete_expense(expense.id, db=self.session, current_user=user)
+        self.assertEqual(main.get_user_expenses(self.session, user), [])
+
+    def test_manual_expenses_are_owner_scoped_in_tax_year_export(self):
+        user = self.create_user("expense-export@example.com")
+        other_user = self.create_user("other-expense-export@example.com")
+        self.session.add_all(
+            [
+                Expense(
+                    user_id=user.id,
+                    merchant="=SUM(A1:A2)",
+                    amount=18.25,
+                    expense_date=date(2026, 6, 15),
+                    expense_category="Supplies",
+                ),
+                Expense(
+                    user_id=user.id,
+                    merchant="Old expense",
+                    amount=9,
+                    expense_date=date(2025, 6, 15),
+                ),
+                Expense(
+                    user_id=other_user.id,
+                    merchant="Private expense",
+                    amount=99,
+                    expense_date=date(2026, 6, 15),
+                ),
+            ]
+        )
+        self.session.commit()
+
+        response = main.export_receipts_csv(
+            tax_year=2026,
+            db=self.session,
+            current_user=user,
+        )
+        rows = list(csv.reader(response.body.decode("utf-8").splitlines()))
+
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1][1:5], ["2026-06-15", "'=SUM(A1:A2)", "18.25", "Supplies"])
 
     def test_tax_year_csv_filters_dates_and_marks_unreadable_dates(self):
         user = self.create_user("export@example.com")

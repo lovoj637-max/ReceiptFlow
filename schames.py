@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, FiniteFloat
 
 
 EXPENSE_CATEGORIES = (
@@ -86,3 +86,32 @@ class DocumentUpdate(BaseModel):
   invoice_date: Optional[str] = Field(default=None, max_length=50)
   expense_category: Optional[str] = Field(default=None, max_length=64)
   business_purpose: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ExpenseCreate(BaseModel):
+  merchant: str = Field(min_length=1, max_length=255)
+  amount: FiniteFloat = Field(gt=0)
+  expense_date: date
+  expense_category: str = Field(default="Uncategorized", max_length=64)
+  business_purpose: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ExpenseUpdate(BaseModel):
+  merchant: Optional[str] = Field(default=None, max_length=255)
+  amount: Optional[FiniteFloat] = Field(default=None, gt=0)
+  expense_date: Optional[date] = None
+  expense_category: Optional[str] = Field(default=None, max_length=64)
+  business_purpose: Optional[str] = Field(default=None, max_length=1000)
+
+
+class ExpenseResponse(BaseModel):
+  id: int
+  merchant: str
+  amount: float
+  expense_date: date
+  expense_category: str
+  business_purpose: Optional[str] = None
+  created_at: Optional[datetime] = None
+
+  class Config:
+    from_attributes = True

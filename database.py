@@ -1,33 +1,45 @@
+from collections.abc import Generator
 import os
 
 from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
-# Railway injects DATABASE_URL for linked PostgreSQL services. Keep SQLite as
-# a local-development fallback.
-SQLALCHEMY_DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "sqlite:///./tracker.db",
-).strip()
-if SQLALCHEMY_DATABASE_URL.startswith("postgres://"):
-    SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace(
-        "postgres://",
-        "postgresql://",
-        1,
-    )
+DEFAULT_DATABASE_URL = "sqlite:///./tracker.db"
 
-engine_options = {"pool_pre_ping": True}
+
+def _normalize_database_url(database_url: str) -> str:
+    normalized_url = database_url.strip()
+    if not normalized_url:
+        raise RuntimeError("DATABASE_URL must not be empty")
+
+    if normalized_url.startswith("postgres://"):
+        return normalized_url.replace(
+            "postgres://",
+            "postgresql://",
+            1,
+        )
+    return normalized_url
+
+
+SQLALCHEMY_DATABASE_URL = _normalize_database_url(
+    os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
+)
+
 if SQLALCHEMY_DATABASE_URL.startswith("sqlite"):
-    engine_options["connect_args"] = {"check_same_thread": False}
-engine = create_engine(SQLALCHEMY_DATABASE_URL, **engine_options)
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL,
+        pool_pre_ping=True,
+        connect_args={"check_same_thread": False},
+    )
+else:
+    engine = create_engine(SQLALCHEMY_DATABASE_URL, pool_pre_ping=True)
 
-# 3. Session local factory for handling database transactions
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()
 
 
-def ensure_database_schema():
+def ensure_database_schema() -> None:
     inspector = inspect(engine)
     existing_tables = set(inspector.get_table_names())
     if not existing_tables:
@@ -80,8 +92,7 @@ def ensure_database_schema():
             )
 
 
-# 5. Dependency to get DB session in FastAPI routes
-def get_db():
+def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db

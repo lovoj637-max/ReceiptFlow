@@ -5,6 +5,7 @@ from sqlalchemy import (
   Boolean,
   Column,
   DateTime,
+  Date,
   Float,
   ForeignKey,
   Integer,
@@ -69,6 +70,28 @@ class Document(Base):
 
   # Relationship back to user
   owner = relationship("User", back_populates="documents")
+
+
+class Expense(Base):
+  __tablename__ = "expenses"
+
+  id = Column(Integer, primary_key=True, index=True)
+  user_id = Column(
+      Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+  )
+  merchant = Column(String(255), nullable=False)
+  amount = Column(Float, nullable=False)
+  expense_date = Column(Date, nullable=False)
+  expense_category = Column(
+      String(64),
+      nullable=False,
+      default="Uncategorized",
+      server_default="Uncategorized",
+  )
+  business_purpose = Column(Text, nullable=True)
+  created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+  owner = relationship("User")
 
 
 class PaymentMethod(Base):
