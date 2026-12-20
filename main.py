@@ -1,10 +1,14 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import csv
 import hashlib
+from email.message import EmailMessage
 import io
 import logging
 import os
+import secrets
 import shutil
+import smtplib
+import ssl
 import uuid
 from typing import List
 from urllib.parse import urlsplit
@@ -12,7 +16,7 @@ from urllib.parse import urlsplit
 import stripe
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -25,6 +29,7 @@ from parser import process_receipt_image
 from schames import (
     DocumentResponse,
     DocumentUpdate,
+    EmailVerificationRequest,
     ExpenseCreate,
     ExpenseResponse,
     ExpenseUpdate,
@@ -33,7 +38,6 @@ from schames import (
     PaymentMethodResponse,
     StripePriceCreate,
     UserCreate,
-    UserResponse,
 )
 
 app = FastAPI(title="ReceiptFlow")
@@ -53,6 +57,8 @@ if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY must be set in the environment")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 7 * 24 * 60
+EMAIL_VERIFICATION_EXPIRE_HOURS = 24
+EMAIL_VERIFICATION_RESEND_COOLDOWN = timedelta(minutes=1)
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", os.path.join(os.getcwd(), "uploads"))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/token")
@@ -110,17 +116,179 @@ def get_current_user(
     return user
 
 
-@app.post("/api/v1/signup", response_model=UserResponse)
+def _email_smtp_settings() -> tuple[str, int, str, str, str, str, bool]:
+    host = os.getenv("SMTP_HOST", "").strip()
+    username = os.getenv("SMTP_USERNAME", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "")
+    from_email = os.getenv("SMTP_FROM_EMAIL", "").strip()
+    if not host or not from_email or bool(username) != bool(password):
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured. Please contact support.",
+        )
+
+    try:
+        port = int(os.getenv("SMTP_PORT", "587"))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured. Please contact support.",
+        ) from exc
+    if not 1 <= port <= 65535:
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured. Please contact support.",
+        )
+
+    use_ssl_value = os.getenv("SMTP_USE_SSL", "false").strip().lower()
+    if use_ssl_value not in {"true", "false", "1", "0", "yes", "no"}:
+        raise HTTPException(
+            status_code=503,
+            detail="Email verification is not configured. Please contact support.",
+        )
+    use_ssl = use_ssl_value in {"true", "1", "yes"}
+    return (
+        host,
+        port,
+        username,
+        password,
+        from_email,
+        os.getenv("SMTP_FROM_NAME", "ReceiptFlow").strip() or "ReceiptFlow",
+        use_ssl,
+    )
+
+
+def _send_verification_email(email: str, token: str, base_url: str) -> None:
+    host, port, username, password, from_email, from_name, use_ssl = (
+        _email_smtp_settings()
+    )
+    verification_url = f"{base_url}/api/v1/verify-email?token={token}"
+    message = EmailMessage()
+    message["Subject"] = "Verify your ReceiptFlow email / Verifica tu correo de ReceiptFlow"
+    message["From"] = f"{from_name} <{from_email}>"
+    message["To"] = email
+    message.set_content(
+        "Please verify your email address to activate your ReceiptFlow account.\n\n"
+        "Verifica tu correo electrónico para activar tu cuenta de ReceiptFlow.\n\n"
+        f"Open this link within {EMAIL_VERIFICATION_EXPIRE_HOURS} hours:\n"
+        f"Abre este enlace dentro de {EMAIL_VERIFICATION_EXPIRE_HOURS} horas:\n"
+        f"{verification_url}\n\n"
+        "If you did not create a ReceiptFlow account, you can ignore this email.\n"
+        "Si no creaste una cuenta de ReceiptFlow, puedes ignorar este correo."
+    )
+
+    try:
+        if use_ssl:
+            with smtplib.SMTP_SSL(
+                host, port, timeout=10, context=ssl.create_default_context()
+            ) as server:
+                if username:
+                    server.login(username, password)
+                server.send_message(message)
+        else:
+            with smtplib.SMTP(host, port, timeout=10) as server:
+                server.ehlo()
+                server.starttls(context=ssl.create_default_context())
+                server.ehlo()
+                if username:
+                    server.login(username, password)
+                server.send_message(message)
+    except (OSError, smtplib.SMTPException):
+        logger.exception("Could not send the ReceiptFlow email verification message")
+        raise HTTPException(
+            status_code=503,
+            detail="Could not send the verification email. Please try again later.",
+        ) from None
+
+
+def _new_email_verification_token(user: User) -> str:
+    token = secrets.token_urlsafe(32)
+    user.email_verification_token_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+    user.email_verification_token_expires_at = (
+        datetime.now(timezone.utc).replace(tzinfo=None)
+        + timedelta(hours=EMAIL_VERIFICATION_EXPIRE_HOURS)
+    )
+    return token
+
+
+@app.post("/api/v1/signup")
 def create_user(user: UserCreate, db: Session = Depends(get_db)):
     existing_user = db.query(User).filter(User.email == user.email).first()
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    new_user = User(email=user.email, hashed_password=get_password_hash(user.password))
+    base_url = _app_base_url()
+    _email_smtp_settings()
+    new_user = User(
+        email=user.email,
+        hashed_password=get_password_hash(user.password),
+        email_verified=False,
+    )
+    token = _new_email_verification_token(new_user)
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
-    return new_user
+    _send_verification_email(new_user.email, token, base_url)
+    return {"message": "Verification email sent. Please check your inbox."}
+
+
+@app.post("/api/v1/resend-verification")
+def resend_email_verification(
+    request: EmailVerificationRequest, db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.email == request.email).first()
+    if user and not user.email_verified:
+        base_url = _app_base_url()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        last_sent_at = (
+            user.email_verification_token_expires_at
+            - timedelta(hours=EMAIL_VERIFICATION_EXPIRE_HOURS)
+            if user.email_verification_token_expires_at
+            else None
+        )
+        if (
+            last_sent_at is None
+            or last_sent_at <= now - EMAIL_VERIFICATION_RESEND_COOLDOWN
+        ):
+            token = _new_email_verification_token(user)
+            db.commit()
+            _send_verification_email(user.email, token, base_url)
+    return {"message": "If the account needs verification, an email has been sent."}
+
+
+@app.get("/api/v1/verify-email", include_in_schema=False)
+def verify_email(token: str = Query(..., min_length=16), db: Session = Depends(get_db)):
+    base_url = _app_base_url()
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    user = (
+        db.query(User)
+        .filter(User.email_verification_token_hash == token_hash)
+        .first()
+    )
+    verification_result = "invalid"
+    if (
+        user
+        and user.email_verification_token_expires_at
+        and user.email_verification_token_expires_at
+        > datetime.now(timezone.utc).replace(tzinfo=None)
+    ):
+        user.email_verified = True
+        user.email_verification_token_hash = None
+        user.email_verification_token_expires_at = None
+        db.commit()
+        verification_result = "success"
+    elif user:
+        user.email_verification_token_hash = None
+        user.email_verification_token_expires_at = None
+        db.commit()
+        verification_result = "expired"
+
+    return RedirectResponse(
+        url=f"{base_url}/?email_verified={verification_result}",
+        status_code=303,
+    )
 
 
 @app.post("/api/v1/token")
@@ -134,6 +302,11 @@ def login_for_access_token(
             status_code=401,
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=403,
+            detail="Please verify your email before logging in.",
         )
 
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)

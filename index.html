@@ -783,6 +783,7 @@
               </div>
               <button id="loginBtn" class="primary-btn" data-i18n="login">Login</button>
               <button id="createAccountBtn" class="secondary-btn" data-i18n="createAccount">Create account</button>
+              <button id="resendVerificationBtn" class="secondary-btn" data-i18n="resendVerification">Resend verification email</button>
               <div id="loginStatus" class="status" data-i18n="ready">Ready</div>
             </div>
           </section>
@@ -929,6 +930,7 @@
           emailPlaceholder: "user@example.com",
           passwordPlaceholder: "••••••••",
           createAccount: "Create account",
+          resendVerification: "Resend verification email",
           logout: "Log out",
           loggedOut: "You have been signed out.",
           ready: "Ready",
@@ -1012,7 +1014,14 @@
           csvDownloaded: "CSV export downloaded.",
           loginSuccessful: "Login successful!",
           emailPasswordRequired: "Enter an email and password to create an account.",
-          accountCreated: "Account created and signed in.",
+          accountCreated: "Account created. Check your email and open the verification link before logging in.",
+          verificationEmailResent: "If the account needs verification, an email has been sent.",
+          emailVerificationSuccess: "Email verified. You can now log in.",
+          emailVerificationExpired: "That verification link expired. Request a new email.",
+          emailVerificationInvalid: "That verification link is invalid or has already been used.",
+          emailNotVerified: "Please verify your email before logging in.",
+          emailServiceNotConfigured: "Email verification is not configured. Please contact support.",
+          verificationEmailFailed: "Could not send the verification email. Please try again later.",
           checkoutComplete: "Checkout complete. Stripe is confirming your subscription.",
           checkoutCancelled: "Checkout cancelled.",
           sessionExpired: "Session expired. Please log in again.",
@@ -1059,6 +1068,7 @@
           emailPlaceholder: "correo@ejemplo.com",
           passwordPlaceholder: "••••••••",
           createAccount: "Crear cuenta",
+          resendVerification: "Reenviar correo de verificación",
           logout: "Cerrar sesión",
           loggedOut: "Has cerrado sesión.",
           ready: "Listo",
@@ -1142,7 +1152,14 @@
           csvDownloaded: "Se descargó la exportación CSV.",
           loginSuccessful: "¡Inicio de sesión correcto!",
           emailPasswordRequired: "Ingresa un correo y una contraseña para crear una cuenta.",
-          accountCreated: "Cuenta creada y sesión iniciada.",
+          accountCreated: "Cuenta creada. Revisa tu correo y abre el enlace de verificación antes de iniciar sesión.",
+          verificationEmailResent: "Si la cuenta necesita verificación, se envió un correo.",
+          emailVerificationSuccess: "Correo verificado. Ya puedes iniciar sesión.",
+          emailVerificationExpired: "El enlace de verificación venció. Solicita un nuevo correo.",
+          emailVerificationInvalid: "El enlace de verificación no es válido o ya se utilizó.",
+          emailNotVerified: "Verifica tu correo antes de iniciar sesión.",
+          emailServiceNotConfigured: "La verificación por correo no está configurada. Contacta al soporte.",
+          verificationEmailFailed: "No se pudo enviar el correo de verificación. Inténtalo más tarde.",
           checkoutComplete: "Pago completado. Stripe está confirmando tu suscripción.",
           checkoutCancelled: "Se canceló el pago.",
           sessionExpired: "La sesión expiró. Inicia sesión de nuevo.",
@@ -1738,11 +1755,7 @@
           body: formData
         });
 
-        if (!response.ok) {
-          throw new Error(translate("loginFailed"));
-        }
-
-        const data = await response.json();
+        const data = await readApiResponse(response, translate("loginFailed"));
         localStorage.setItem("access_token", data.access_token);
         return data;
       }
@@ -1758,6 +1771,15 @@
         if (!response.ok) {
           throw new Error(data.detail ? translateKnownMessage(data.detail) : translate("accountCreationFailed"));
         }
+      }
+
+      async function resendVerificationEmail(email) {
+        const response = await fetch(`${API_BASE}/resend-verification`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email })
+        });
+        await readApiResponse(response, translate("accountCreationFailed"));
       }
 
       async function uploadReceipt(fileInput) {
@@ -2008,17 +2030,36 @@
 
         try {
           await createAccount(email, password);
-          await login(email, password);
-          updateProfileUI(await fetchProfile());
-          await refreshDashboardData();
           setStatus("loginStatus", translate("accountCreated"), "#16a34a");
         } catch (error) {
           setStatus("loginStatus", error.message, "#dc2626");
         }
       });
 
+      document.getElementById("resendVerificationBtn").addEventListener("click", async () => {
+        const email = document.getElementById("email").value.trim();
+        if (!email) {
+          setStatus("loginStatus", translate("emailPasswordRequired"), "#dc2626");
+          return;
+        }
+
+        try {
+          await resendVerificationEmail(email);
+          setStatus("loginStatus", translate("verificationEmailResent"), "#16a34a");
+        } catch (error) {
+          setStatus("loginStatus", error.message, "#dc2626");
+        }
+      });
+
       const checkoutStatus = new URLSearchParams(window.location.search).get("checkout");
-      if (checkoutStatus === "success") {
+      const emailVerificationStatus = new URLSearchParams(window.location.search).get("email_verified");
+      if (emailVerificationStatus === "success") {
+        setStatus("loginStatus", translate("emailVerificationSuccess"), "#16a34a");
+      } else if (emailVerificationStatus === "expired") {
+        setStatus("loginStatus", translate("emailVerificationExpired"), "#dc2626");
+      } else if (emailVerificationStatus === "invalid") {
+        setStatus("loginStatus", translate("emailVerificationInvalid"), "#dc2626");
+      } else if (checkoutStatus === "success") {
         setStatus("loginStatus", translate("checkoutComplete"));
       } else if (checkoutStatus === "cancelled") {
         setStatus("loginStatus", translate("checkoutCancelled"));

@@ -55,6 +55,9 @@ def ensure_database_schema() -> None:
             user_migrations = {
                 "stripe_customer_id": "VARCHAR(255)",
                 "is_pro": "BOOLEAN DEFAULT FALSE",
+                "email_verified": "BOOLEAN NOT NULL DEFAULT TRUE",
+                "email_verification_token_hash": "VARCHAR(64)",
+                "email_verification_token_expires_at": "TIMESTAMP",
             }
             for column, definition in user_migrations.items():
                 if column not in existing_user_columns:

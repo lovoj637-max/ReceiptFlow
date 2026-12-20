@@ -25,6 +25,10 @@ class UserCreate(BaseModel):
   password: str
 
 
+class EmailVerificationRequest(BaseModel):
+  email: EmailStr
+
+
 class UserResponse(BaseModel):
   id: int
   email: str

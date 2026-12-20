@@ -13,6 +13,7 @@ from sqlalchemy import (
   Text,
   UniqueConstraint,
   func,
+  text,
 )
 # ... existing imports ...
 
@@ -23,6 +24,11 @@ class User(Base):
   id = Column(Integer, primary_key=True, index=True)
   email = Column(String(255), unique=True, index=True, nullable=False)
   hashed_password = Column(String(255), nullable=False)
+  email_verified = Column(
+      Boolean, nullable=False, default=True, server_default=text("true")
+  )
+  email_verification_token_hash = Column(String(64), nullable=True)
+  email_verification_token_expires_at = Column(DateTime, nullable=True)
 
   # NEW Stripe fields
   stripe_customer_id = Column(String(255), nullable=True)

@@ -7,7 +7,7 @@ import json
 import tempfile
 import time
 import unittest
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -27,9 +27,11 @@ from database import Base
 from model import Document, Expense, User
 from schames import (
     DocumentUpdate,
+    EmailVerificationRequest,
     ExpenseCreate,
     ExpenseUpdate,
     StripePriceCreate,
+    UserCreate,
 )
 
 
@@ -43,6 +45,36 @@ class DatabaseUrlTests(unittest.TestCase):
     def test_rejects_empty_database_url(self):
         with self.assertRaisesRegex(RuntimeError, "DATABASE_URL must not be empty"):
             database._normalize_database_url("  ")
+
+    def test_existing_users_are_marked_verified_by_schema_migration(self):
+        legacy_engine = create_engine("sqlite://")
+        with legacy_engine.begin() as connection:
+            connection.exec_driver_sql(
+                "CREATE TABLE users ("
+                "id INTEGER PRIMARY KEY, "
+                "email VARCHAR(255) NOT NULL, "
+                "hashed_password VARCHAR(255) NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO users (id, email, hashed_password) "
+                "VALUES (1, 'existing@example.com', 'legacy-hash')"
+            )
+
+        try:
+            with patch.object(database, "engine", legacy_engine):
+                database.ensure_database_schema()
+
+            columns = {
+                column["name"] for column in inspect(legacy_engine).get_columns("users")
+            }
+            self.assertIn("email_verified", columns)
+            with legacy_engine.connect() as connection:
+                verified = connection.exec_driver_sql(
+                    "SELECT email_verified FROM users WHERE id = 1"
+                ).scalar_one()
+            self.assertTrue(verified)
+        finally:
+            legacy_engine.dispose()
 
 
 class ReceiptDeduplicationTests(unittest.TestCase):
@@ -108,6 +140,171 @@ class ReceiptDeduplicationTests(unittest.TestCase):
             payload["exp"] - time.time(),
             7 * 24 * 60 * 60,
             delta=2,
+        )
+
+    def test_signup_requires_email_verification_before_login(self):
+        email = "verify-me@example.com"
+        password = "test-password"
+        smtp_settings = {
+            "APP_BASE_URL": "https://receiptflow.example",
+            "SMTP_HOST": "smtp.example",
+            "SMTP_PORT": "587",
+            "SMTP_USERNAME": "smtp-user",
+            "SMTP_PASSWORD": "smtp-password",
+            "SMTP_FROM_EMAIL": "receipts@example.com",
+        }
+
+        with patch.dict(os.environ, smtp_settings), patch.object(
+            main, "_send_verification_email"
+        ) as send_email:
+            response = main.create_user(
+                UserCreate(email=email, password=password),
+                db=self.session,
+            )
+
+        user = self.session.query(User).filter(User.email == email).one()
+        self.assertFalse(user.email_verified)
+        self.assertEqual(
+            response["message"],
+            "Verification email sent. Please check your inbox.",
+        )
+        send_email.assert_called_once()
+        self.assertEqual(send_email.call_args.args[0], email)
+        self.assertTrue(send_email.call_args.args[1])
+        self.assertEqual(
+            send_email.call_args.args[2],
+            "https://receiptflow.example",
+        )
+
+        with self.assertRaises(main.HTTPException) as error:
+            main.login_for_access_token(
+                form_data=SimpleNamespace(username=email, password=password),
+                db=self.session,
+            )
+        self.assertEqual(error.exception.status_code, 403)
+
+    def test_verification_email_uses_configured_starttls_smtp(self):
+        smtp = Mock()
+        smtp_context = Mock()
+        smtp_context.__enter__ = Mock(return_value=smtp)
+        smtp_context.__exit__ = Mock(return_value=False)
+        settings = {
+            "SMTP_HOST": "smtp.example",
+            "SMTP_PORT": "587",
+            "SMTP_USERNAME": "smtp-user",
+            "SMTP_PASSWORD": "smtp-password",
+            "SMTP_FROM_EMAIL": "receipts@example.com",
+            "SMTP_USE_SSL": "false",
+        }
+
+        with patch.dict(os.environ, settings), patch(
+            "main.smtplib.SMTP", return_value=smtp_context
+        ) as smtp_factory:
+            main._send_verification_email(
+                "new-user@example.com",
+                "one-time-token",
+                "https://receiptflow.example",
+            )
+
+        smtp_factory.assert_called_once_with("smtp.example", 587, timeout=10)
+        smtp.starttls.assert_called_once()
+        smtp.login.assert_called_once_with("smtp-user", "smtp-password")
+        message = smtp.send_message.call_args.args[0]
+        self.assertEqual(message["To"], "new-user@example.com")
+        self.assertIn(
+            "https://receiptflow.example/api/v1/verify-email?token=one-time-token",
+            message.get_content(),
+        )
+
+    def test_email_verification_token_is_single_use_and_redirects(self):
+        user = User(
+            email="verify-link@example.com",
+            hashed_password="test-hash",
+            email_verified=False,
+        )
+        token = main._new_email_verification_token(user)
+        self.session.add(user)
+        self.session.commit()
+
+        with patch.dict(
+            os.environ, {"APP_BASE_URL": "https://receiptflow.example"}
+        ):
+            response = main.verify_email(token=token, db=self.session)
+            second_response = main.verify_email(token=token, db=self.session)
+
+        self.assertTrue(user.email_verified)
+        self.assertIsNone(user.email_verification_token_hash)
+        self.assertEqual(
+            response.headers["location"],
+            "https://receiptflow.example/?email_verified=success",
+        )
+        self.assertEqual(
+            second_response.headers["location"],
+            "https://receiptflow.example/?email_verified=invalid",
+        )
+
+    def test_expired_email_verification_token_is_rejected(self):
+        user = User(
+            email="expired-link@example.com",
+            hashed_password="test-hash",
+            email_verified=False,
+        )
+        token = main._new_email_verification_token(user)
+        user.email_verification_token_expires_at = (
+            datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=1)
+        )
+        self.session.add(user)
+        self.session.commit()
+
+        with patch.dict(
+            os.environ, {"APP_BASE_URL": "https://receiptflow.example"}
+        ):
+            response = main.verify_email(token=token, db=self.session)
+
+        self.assertFalse(user.email_verified)
+        self.assertIsNone(user.email_verification_token_hash)
+        self.assertEqual(
+            response.headers["location"],
+            "https://receiptflow.example/?email_verified=expired",
+        )
+
+    def test_resend_verification_does_not_send_for_verified_account(self):
+        user = self.create_user("verified@example.com")
+
+        with patch.object(main, "_send_verification_email") as send_email:
+            response = main.resend_email_verification(
+                EmailVerificationRequest(email=user.email),
+                db=self.session,
+            )
+
+        send_email.assert_not_called()
+        self.assertEqual(
+            response["message"],
+            "If the account needs verification, an email has been sent.",
+        )
+
+    def test_resend_verification_is_throttled_for_recent_email(self):
+        user = User(
+            email="recent-verification@example.com",
+            hashed_password="test-hash",
+            email_verified=False,
+        )
+        main._new_email_verification_token(user)
+        self.session.add(user)
+        self.session.commit()
+
+        with patch.dict(
+            os.environ, {"APP_BASE_URL": "https://receiptflow.example"}
+        ), patch.object(main, "_send_verification_email") as send_email:
+            response = main.resend_email_verification(
+                EmailVerificationRequest(email=user.email),
+                db=self.session,
+            )
+
+        send_email.assert_not_called()
+        self.assertEqual(
+            response["message"],
+            "If the account needs verification, an email has been sent.",
         )
 
     def stripe_request(self, event, secret, valid_signature=True):
