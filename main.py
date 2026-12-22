@@ -61,6 +61,14 @@ EMAIL_VERIFICATION_EXPIRE_HOURS = 24
 EMAIL_VERIFICATION_RESEND_COOLDOWN = timedelta(minutes=1)
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", os.path.join(os.getcwd(), "uploads"))
 
+
+def _email_verification_required() -> bool:
+    value = os.getenv("REQUIRE_EMAIL_VERIFICATION", "false").strip().lower()
+    if value not in {"true", "false", "1", "0", "yes", "no"}:
+        raise RuntimeError("REQUIRE_EMAIL_VERIFICATION must be a boolean value")
+    return value in {"true", "1", "yes"}
+
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/token")
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
@@ -219,26 +227,40 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    base_url = _app_base_url()
-    _email_smtp_settings()
+    requires_verification = _email_verification_required()
+    base_url = None
+    if requires_verification:
+        base_url = _app_base_url()
+        _email_smtp_settings()
     new_user = User(
         email=user.email,
         hashed_password=get_password_hash(user.password),
-        email_verified=False,
+        email_verified=not requires_verification,
     )
-    token = _new_email_verification_token(new_user)
+    token = _new_email_verification_token(new_user) if requires_verification else None
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
-    _send_verification_email(new_user.email, token, base_url)
-    return {"message": "Verification email sent. Please check your inbox."}
+    if requires_verification:
+        _send_verification_email(new_user.email, token, base_url)
+        return {
+            "message": "Verification email sent. Please check your inbox.",
+            "requires_verification": True,
+        }
+    return {
+        "message": "Account created.",
+        "requires_verification": False,
+    }
 
 
 @app.post("/api/v1/resend-verification")
 def resend_email_verification(
     request: EmailVerificationRequest, db: Session = Depends(get_db)
 ):
-    user = db.query(User).filter(User.email == request.email).first()
+    if _email_verification_required():
+        user = db.query(User).filter(User.email == request.email).first()
+    else:
+        user = None
     if user and not user.email_verified:
         base_url = _app_base_url()
         now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -303,7 +325,7 @@ def login_for_access_token(
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if not user.email_verified:
+    if _email_verification_required() and not user.email_verified:
         raise HTTPException(
             status_code=403,
             detail="Please verify your email before logging in.",

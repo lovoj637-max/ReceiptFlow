@@ -17,14 +17,14 @@ and a persistent disk mounted at `/var/data` for uploaded receipts. The service
 plan must support persistent disks.
 
 - Set `APP_BASE_URL` to the public HTTPS address of the deployed app.
-- Configure `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, and
-  `SMTP_FROM_EMAIL` on the Render service using credentials from an email
-  provider. The sender address must be authorized by that provider. Email uses
+- Email verification is disabled by default, so new accounts can sign in
+  without SMTP setup. To require verification when the app is ready for real
+  users, set `REQUIRE_EMAIL_VERIFICATION=true` and configure `SMTP_HOST`,
+  `SMTP_USERNAME`, `SMTP_PASSWORD`, and `SMTP_FROM_EMAIL` on the Render service.
+  The sender address must be authorized by the email provider. Email uses
   STARTTLS on port 587 by default; for an SSL-only SMTP provider, also set
-  `SMTP_PORT=465` and `SMTP_USE_SSL=true`.
-- New accounts must click the verification link sent by email before logging
-  in. Verification links expire after 24 hours; users can request a new email
-  from the sign-in form.
+  `SMTP_PORT=465` and `SMTP_USE_SSL=true`. Verification links expire after 24
+  hours, and users can request another from the sign-in form.
 
 - API health check: `/health`
 - API documentation: `/docs`

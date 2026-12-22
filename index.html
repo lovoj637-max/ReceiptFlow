@@ -783,7 +783,7 @@
               </div>
               <button id="loginBtn" class="primary-btn" data-i18n="login">Login</button>
               <button id="createAccountBtn" class="secondary-btn" data-i18n="createAccount">Create account</button>
-              <button id="resendVerificationBtn" class="secondary-btn" data-i18n="resendVerification">Resend verification email</button>
+              <button id="resendVerificationBtn" class="secondary-btn" data-i18n="resendVerification" hidden>Resend verification email</button>
               <div id="loginStatus" class="status" data-i18n="ready">Ready</div>
             </div>
           </section>
@@ -1014,7 +1014,8 @@
           csvDownloaded: "CSV export downloaded.",
           loginSuccessful: "Login successful!",
           emailPasswordRequired: "Enter an email and password to create an account.",
-          accountCreated: "Account created. Check your email and open the verification link before logging in.",
+          accountCreated: "Account created and signed in.",
+          accountNeedsVerification: "Account created. Check your email and open the verification link before logging in.",
           verificationEmailResent: "If the account needs verification, an email has been sent.",
           emailVerificationSuccess: "Email verified. You can now log in.",
           emailVerificationExpired: "That verification link expired. Request a new email.",
@@ -1152,7 +1153,8 @@
           csvDownloaded: "Se descargó la exportación CSV.",
           loginSuccessful: "¡Inicio de sesión correcto!",
           emailPasswordRequired: "Ingresa un correo y una contraseña para crear una cuenta.",
-          accountCreated: "Cuenta creada. Revisa tu correo y abre el enlace de verificación antes de iniciar sesión.",
+          accountCreated: "Cuenta creada y sesión iniciada.",
+          accountNeedsVerification: "Cuenta creada. Revisa tu correo y abre el enlace de verificación antes de iniciar sesión.",
           verificationEmailResent: "Si la cuenta necesita verificación, se envió un correo.",
           emailVerificationSuccess: "Correo verificado. Ya puedes iniciar sesión.",
           emailVerificationExpired: "El enlace de verificación venció. Solicita un nuevo correo.",
@@ -1771,6 +1773,7 @@
         if (!response.ok) {
           throw new Error(data.detail ? translateKnownMessage(data.detail) : translate("accountCreationFailed"));
         }
+        return data;
       }
 
       async function resendVerificationEmail(email) {
@@ -2016,6 +2019,9 @@
           updateProfileUI(profile);
           await refreshDashboardData();
         } catch (error) {
+          if (error.message === translate("emailNotVerified")) {
+            document.getElementById("resendVerificationBtn").hidden = false;
+          }
           setStatus("loginStatus", error.message, "#dc2626");
         }
       });
@@ -2029,8 +2035,16 @@
         }
 
         try {
-          await createAccount(email, password);
-          setStatus("loginStatus", translate("accountCreated"), "#16a34a");
+          const result = await createAccount(email, password);
+          if (result.requires_verification) {
+            document.getElementById("resendVerificationBtn").hidden = false;
+            setStatus("loginStatus", translate("accountNeedsVerification"), "#16a34a");
+          } else {
+            await login(email, password);
+            updateProfileUI(await fetchProfile());
+            await refreshDashboardData();
+            setStatus("loginStatus", translate("accountCreated"), "#16a34a");
+          }
         } catch (error) {
           setStatus("loginStatus", error.message, "#dc2626");
         }
@@ -2056,8 +2070,10 @@
       if (emailVerificationStatus === "success") {
         setStatus("loginStatus", translate("emailVerificationSuccess"), "#16a34a");
       } else if (emailVerificationStatus === "expired") {
+        document.getElementById("resendVerificationBtn").hidden = false;
         setStatus("loginStatus", translate("emailVerificationExpired"), "#dc2626");
       } else if (emailVerificationStatus === "invalid") {
+        document.getElementById("resendVerificationBtn").hidden = false;
         setStatus("loginStatus", translate("emailVerificationInvalid"), "#dc2626");
       } else if (checkoutStatus === "success") {
         setStatus("loginStatus", translate("checkoutComplete"));

@@ -142,6 +142,28 @@ class ReceiptDeduplicationTests(unittest.TestCase):
             delta=2,
         )
 
+    def test_signup_without_verification_needs_no_smtp_and_signs_in(self):
+        email = "test-account@example.com"
+        password = "test-password"
+
+        with patch.dict(os.environ, {"REQUIRE_EMAIL_VERIFICATION": "false"}), patch.object(
+            main, "_send_verification_email"
+        ) as send_email:
+            response = main.create_user(
+                UserCreate(email=email, password=password),
+                db=self.session,
+            )
+            login_response = main.login_for_access_token(
+                form_data=SimpleNamespace(username=email, password=password),
+                db=self.session,
+            )
+
+        user = self.session.query(User).filter(User.email == email).one()
+        self.assertTrue(user.email_verified)
+        self.assertFalse(response["requires_verification"])
+        self.assertTrue(login_response["access_token"])
+        send_email.assert_not_called()
+
     def test_signup_requires_email_verification_before_login(self):
         email = "verify-me@example.com"
         password = "test-password"
@@ -152,6 +174,7 @@ class ReceiptDeduplicationTests(unittest.TestCase):
             "SMTP_USERNAME": "smtp-user",
             "SMTP_PASSWORD": "smtp-password",
             "SMTP_FROM_EMAIL": "receipts@example.com",
+            "REQUIRE_EMAIL_VERIFICATION": "true",
         }
 
         with patch.dict(os.environ, smtp_settings), patch.object(
@@ -176,11 +199,12 @@ class ReceiptDeduplicationTests(unittest.TestCase):
             "https://receiptflow.example",
         )
 
-        with self.assertRaises(main.HTTPException) as error:
-            main.login_for_access_token(
-                form_data=SimpleNamespace(username=email, password=password),
-                db=self.session,
-            )
+        with patch.dict(os.environ, {"REQUIRE_EMAIL_VERIFICATION": "true"}):
+            with self.assertRaises(main.HTTPException) as error:
+                main.login_for_access_token(
+                    form_data=SimpleNamespace(username=email, password=password),
+                    db=self.session,
+                )
         self.assertEqual(error.exception.status_code, 403)
 
     def test_verification_email_uses_configured_starttls_smtp(self):
@@ -294,7 +318,11 @@ class ReceiptDeduplicationTests(unittest.TestCase):
         self.session.commit()
 
         with patch.dict(
-            os.environ, {"APP_BASE_URL": "https://receiptflow.example"}
+            os.environ,
+            {
+                "APP_BASE_URL": "https://receiptflow.example",
+                "REQUIRE_EMAIL_VERIFICATION": "true",
+            },
         ), patch.object(main, "_send_verification_email") as send_email:
             response = main.resend_email_verification(
                 EmailVerificationRequest(email=user.email),

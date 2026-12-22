@@ -21,6 +21,8 @@ services:
         value: /var/data/uploads
       - key: APP_BASE_URL
         sync: false
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "false"
       - key: SMTP_HOST
         sync: false
       - key: SMTP_USERNAME
